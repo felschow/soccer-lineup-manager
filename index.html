@@ -150,13 +150,12 @@
                             </div>
                         </div>
                         <div class="header-center">
-                            <div id="periodSelector" class="compact-period-selector">
+                            <div id="periodSelector">
                                 <!-- Periods will be rendered dynamically -->
                             </div>
                         </div>
                         <div class="header-right">
                             <button id="clearPeriodBtn" class="btn secondary compact">🗑️ Clear Period</button>
-                            <button id="completeGameBtn" class="btn success compact">✅ Complete Game</button>
                         </div>
                     </div>
                     <div class="unified-header-divider"></div>
@@ -205,6 +204,7 @@
                             <!-- Empty center for table view -->
                         </div>
                         <div class="header-right">
+                            <button id="completeGameBtn" class="btn success compact">✅ Complete Game</button>
                             <button id="exportTableBtn" class="btn secondary compact">📸 Export Table</button>
                         </div>
                     </div>
@@ -629,8 +629,17 @@
                             <option value="12">12 periods</option>
                         </select>
                     </div>
-                    
-                    
+
+                    <div class="form-group">
+                        <label>Select Absent Players (Optional)</label>
+                        <div id="absentPlayersSection">
+                            <p class="form-helper-text">Select players who will not be available for this game</p>
+                            <div id="absentPlayersList" class="absent-players-list">
+                                <!-- Players will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="form-actions">
                         <button type="button" class="btn secondary modal-close">Cancel</button>
                         <button type="submit" class="btn primary">Start Game</button>

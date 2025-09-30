@@ -79,6 +79,7 @@ class SoccerApp {
         this.currentPeriod = 1;
         this.currentView = 'field'; // 'field' or 'table'
         this.draggedPlayer = null;
+        this.authStateLockedIn = false; // Initialize auth state as unlocked
 
         // History functionality
         this.historicalGame = null;
@@ -161,6 +162,13 @@ class SoccerApp {
 
         return isSmallScreen;
     }
+
+    // More accurate mobile device detection (not based on window size)
+    isMobileDevice() {
+        const userAgent = navigator.userAgent.toLowerCase();
+        const mobileKeywords = ['mobile', 'android', 'iphone', 'ipad', 'ipod', 'blackberry', 'windows phone'];
+        return mobileKeywords.some(keyword => userAgent.includes(keyword));
+    }
     
     // Method to ensure desktop functionality is protected
     protectDesktopFeature(callback) {
@@ -180,13 +188,13 @@ class SoccerApp {
     }
     
     async init() {
-
         // Add device classes to body for CSS targeting
         document.body.classList.add(this.isMobile ? 'mobile-device' : 'desktop-device');
         if (this.isTouch) document.body.classList.add('touch-device');
 
         // Authentication state should be independent of responsive design
-        this.authStateLockedIn = false;
+        // IMPORTANT: Don't make auth decisions during init - Firebase auth is async!
+        // Auth state changes will be handled by the Firebase auth listeners
 
         // Initialize authentication
         this.initializeAuth();
@@ -734,11 +742,7 @@ class SoccerApp {
         }
     }
 
-    onUserSignedIn(user) {
-        console.log('onUserSignedIn called with user:', user);
-        this.authStateLockedIn = true; // Lock auth state - no more responsive changes
-        this.forceLoginTransition();
-    }
+    // This method is now moved and combined with the async version below
 
     // This method is now handled by the second onUserSignedOut method below
 
@@ -948,6 +952,7 @@ class SoccerApp {
     }
 
     async onUserSignedIn(user) {
+        this.authStateLockedIn = true; // Lock auth state - no more responsive changes
 
         try {
             // Mark as authenticated and unblock app
@@ -959,9 +964,15 @@ class SoccerApp {
             const authPage = document.getElementById('authPage');
             const appContainer = document.querySelector('.app-container');
 
-            if (userIcon) userIcon.style.display = 'block';
-            if (authPage) authPage.style.display = 'none';
-            if (appContainer) appContainer.style.display = 'block';
+            if (userIcon) {
+                userIcon.style.display = 'block';
+            }
+            if (authPage) {
+                authPage.style.setProperty('display', 'none', 'important');
+            }
+            if (appContainer) {
+                appContainer.style.display = 'block';
+            }
 
             // Always redirect to teams tab after login
             this.justLoggedIn = true; // Flag to prevent auto-switch to field
@@ -1030,11 +1041,9 @@ class SoccerApp {
     onUserSignedOut() {
         // Only allow sign out if it's a real sign out, not a responsive change
         if (this.authStateLockedIn && window.firebaseService && window.firebaseService.isAuthenticated()) {
-            console.log('Ignoring spurious sign out - user is still authenticated');
             return; // Ignore this sign out event
         }
 
-        console.log('Processing legitimate sign out');
         this.authStateLockedIn = false;
 
         // Hide user icon and menu
@@ -1345,6 +1354,24 @@ class SoccerApp {
                 this.updatePeriodSelector();
                 this.renderField();
             }
+
+            // Mobile period navigation
+            if (e.target && e.target.id === 'periodPrev') {
+                if (this.currentPeriod > 1) {
+                    this.currentPeriod--;
+                    this.updatePeriodSelector();
+                    this.renderField();
+                }
+            }
+
+            if (e.target && e.target.id === 'periodNext') {
+                const periodCount = this.currentGame?.periodCount || 4;
+                if (this.currentPeriod < periodCount) {
+                    this.currentPeriod++;
+                    this.updatePeriodSelector();
+                    this.renderField();
+                }
+            }
         });
         
         // Game completion
@@ -1437,11 +1464,12 @@ class SoccerApp {
             }
         });
         
-        // Drag and Drop + Tap interactions (desktop only)
-        this.protectDesktopFeature(() => {
+        // Drag and Drop + Tap interactions (desktop only, but more intelligent detection)
+        // Always enable drag and drop for desktop browsers, regardless of window size
+        if (!this.isMobileDevice()) {
             this.setupDragAndDrop();
             this.setupDesktopTapInteractions();
-        });
+        }
         
         // Mobile-specific field interactions
         this.addMobileOnlyFeature(() => {
@@ -1520,7 +1548,7 @@ class SoccerApp {
                 const playerNameElement = e.target.querySelector('.player-name');
                 this.draggedPlayer = playerNameElement ? playerNameElement.textContent : e.target.textContent;
                 e.target.classList.add('dragging');
-                
+
                 // Highlight drop targets
                 document.querySelectorAll('.position:not(.occupied), .players-list, .jersey-slot').forEach(el => {
                     el.classList.add('drop-target');
@@ -2220,7 +2248,10 @@ class SoccerApp {
         
         // Update timing preview
         this.updateGameTimingPreview();
-        
+
+        // Populate absent players list
+        this.populateAbsentPlayersList();
+
         modal.style.display = 'flex';
         document.getElementById('gameOpponent').focus();
     }
@@ -2253,6 +2284,34 @@ class SoccerApp {
             <p>Periods per half: <strong>${periodCount / 2}</strong></p>
         `;
     }
+
+    populateAbsentPlayersList() {
+        const absentPlayersList = document.getElementById('absentPlayersList');
+        if (!absentPlayersList || !this.currentTeam) return;
+
+        // Clear existing content
+        absentPlayersList.innerHTML = '';
+
+        // Create checkbox for each player
+        this.currentTeam.players.forEach(player => {
+            const checkboxItem = document.createElement('div');
+            checkboxItem.className = 'absent-player-item';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `absent-${player.name}`;
+            checkbox.name = 'absentPlayers';
+            checkbox.value = player.name;
+
+            const label = document.createElement('label');
+            label.htmlFor = `absent-${player.name}`;
+            label.textContent = player.name;
+
+            checkboxItem.appendChild(checkbox);
+            checkboxItem.appendChild(label);
+            absentPlayersList.appendChild(checkboxItem);
+        });
+    }
     
     async handleGameSubmit(e) {
         e.preventDefault();
@@ -2261,7 +2320,14 @@ class SoccerApp {
         const date = document.getElementById('gameDate').value;
         const halfDuration = parseInt(document.getElementById('halfDuration').value);
         const periodCount = parseInt(document.getElementById('periodCount').value);
-        
+
+        // Collect absent players
+        const absentPlayers = [];
+        const checkboxes = document.querySelectorAll('input[name="absentPlayers"]:checked');
+        checkboxes.forEach(checkbox => {
+            absentPlayers.push(checkbox.value);
+        });
+
         if (!opponent || !date || !halfDuration || !periodCount) {
             alert('Please fill in all fields');
             return;
@@ -2288,6 +2354,7 @@ class SoccerApp {
             totalGameTime: totalGameTime,
             created: new Date().toISOString(),
             completed: null, // null indicates active game
+            absentPlayers: absentPlayers,
             lineup: lineup
         };
         
@@ -2358,115 +2425,69 @@ class SoccerApp {
             container.innerHTML = '';
             return;
         }
-        
+
         const periodCount = this.currentGame.periodCount || 4;
         const periodDuration = this.currentGame.periodDuration || 15;
-        
+
         // Ensure current period is valid
         if (this.currentPeriod > periodCount) {
             this.currentPeriod = 1;
         }
-        
-        if (this.isMobile) {
-            // Mobile carousel-style period selector
-            const canGoLeft = this.currentPeriod > 1;
-            const canGoRight = this.currentPeriod < periodCount;
-            
-            // Calculate time range for current period
-            const startTime = (this.currentPeriod - 1) * periodDuration;
-            const endTime = this.currentPeriod * periodDuration;
+
+        // Always show individual period buttons (works on both desktop and mobile)
+        let buttonsHTML = '';
+
+        for (let i = 1; i <= periodCount; i++) {
+            const isActive = i === this.currentPeriod;
+            const halfNumber = Math.ceil(i / (periodCount / 2));
+
+            // Calculate start and end times for this period
+            const startTime = (i - 1) * periodDuration;
+            const endTime = i * periodDuration;
+
+            // Format times as MM:SS
             const formatTime = (minutes) => {
                 const mins = Math.floor(minutes);
                 const secs = Math.round((minutes % 1) * 60);
                 return `${mins}:${secs.toString().padStart(2, '0')}`;
             };
-            const timeRange = `${formatTime(startTime)}-${formatTime(endTime)}`;
-            
-            container.innerHTML = `
-                <button class="period-nav-btn ${!canGoLeft ? 'disabled' : ''}" 
-                        id="periodPrev" 
+
+            buttonsHTML += `
+                <button class="period-btn ${isActive ? 'active' : ''}"
+                        data-period="${i}"
+                        title="Period ${i} (Half ${halfNumber}, ${formatTime(startTime)} - ${formatTime(endTime)})">
+                    ${i}
+                </button>
+            `;
+        }
+
+        // Create mobile carousel elements
+        const canGoLeft = this.currentPeriod > 1;
+        const canGoRight = this.currentPeriod < periodCount;
+
+        container.innerHTML = `
+            <div class="compact-period-selector" data-period-count="${periodCount}">
+                ${buttonsHTML}
+                <button class="period-nav-btn ${!canGoLeft ? 'disabled' : ''}"
+                        id="periodPrev"
                         ${!canGoLeft ? 'disabled' : ''}>
                     ←
                 </button>
                 <div class="current-period-display">
                     Period ${this.currentPeriod}
                 </div>
-                <button class="period-nav-btn ${!canGoRight ? 'disabled' : ''}" 
-                        id="periodNext" 
+                <button class="period-nav-btn ${!canGoRight ? 'disabled' : ''}"
+                        id="periodNext"
                         ${!canGoRight ? 'disabled' : ''}>
                     →
                 </button>
-            `;
-            
-            // Add navigation event listeners
-            const prevBtn = document.getElementById('periodPrev');
-            const nextBtn = document.getElementById('periodNext');
-            
-            if (prevBtn && !prevBtn.disabled) {
-                prevBtn.addEventListener('click', () => {
-                    if (this.currentPeriod > 1) {
-                        this.currentPeriod--;
-                        this.renderPeriodSelector();
-                        this.renderField();
-                    }
-                });
-            }
-            
-            if (nextBtn && !nextBtn.disabled) {
-                nextBtn.addEventListener('click', () => {
-                    if (this.currentPeriod < periodCount) {
-                        this.currentPeriod++;
-                        this.renderPeriodSelector();
-                        this.renderField();
-                    }
-                });
-            }
-            
-        } else {
-            // Desktop grid-style period selector (unchanged)
-            const periodsPerHalf = periodCount / 2;
-            let buttonsHTML = '';
-            
-            for (let i = 1; i <= periodCount; i++) {
-                const isActive = i === this.currentPeriod;
-                const halfNumber = i <= periodsPerHalf ? 1 : 2;
-                
-                // Calculate start and end times for this period
-                const startTime = (i - 1) * periodDuration;
-                const endTime = i * periodDuration;
-                
-                // Format times as MM:SS
-                const formatTime = (minutes) => {
-                    const mins = Math.floor(minutes);
-                    const secs = Math.round((minutes % 1) * 60);
-                    return `${mins}:${secs.toString().padStart(2, '0')}`;
-                };
-                
-                buttonsHTML += `
-                    <button class="period-btn ${isActive ? 'active' : ''}" 
-                            data-period="${i}"
-                            title="Period ${i} (Half ${halfNumber}, ${formatTime(startTime)} - ${formatTime(endTime)})">
-                        ${i}
-                    </button>
-                `;
-            }
-            
-            container.innerHTML = `
-                <div class="periods-label">Periods</div>
-                <div class="periods-buttons">
-                    ${buttonsHTML}
-                </div>
-            `;
-            
-            // Re-attach event listeners for desktop period buttons
-            container.querySelectorAll('.period-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    this.currentPeriod = parseInt(e.currentTarget.dataset.period);
-                    this.updatePeriodSelector();
-                    this.renderField();
-                });
-            });
-        }
+            </div>
+        `;
+
+        // Mobile navigation event listeners - use event delegation to avoid conflicts
+        // (Will be handled by existing event delegation if needed)
+
+        // Event listeners for period buttons are handled by existing event delegation at line 1342
     }
     
     async completeGame() {
@@ -2746,10 +2767,13 @@ class SoccerApp {
         const benchPlayers = new Set(currentLineup.bench);
         const jerseyPlayers = new Set(currentLineup.jersey || []);
         
-        const availablePlayers = this.currentTeam.players.filter(player => 
-            !assignedPlayers.has(player.name) && 
-            !benchPlayers.has(player.name) && 
-            !jerseyPlayers.has(player.name)
+        const absentPlayers = new Set(this.currentGame.absentPlayers || []);
+
+        const availablePlayers = this.currentTeam.players.filter(player =>
+            !assignedPlayers.has(player.name) &&
+            !benchPlayers.has(player.name) &&
+            !jerseyPlayers.has(player.name) &&
+            !absentPlayers.has(player.name)
         );
         
         container.innerHTML = availablePlayers.map(player => {
@@ -2838,12 +2862,23 @@ class SoccerApp {
         
         // Handle regular field position assignments
         const validation = this.validatePlayerPosition(player, position);
-        
-        // Show warning for non-preferred positions but allow assignment
+
+        // Check for validation warnings (goalkeeper prep, etc.)
+        const assignmentWarnings = this.validatePlayerAssignment(playerName, position);
+
+        // Combine position preference and assignment warnings
+        const allWarnings = [];
         if (validation.status === 'not-preferred') {
-            const confirm = window.confirm(
-                `⚠️ ${playerName} doesn't prefer ${this.getPositionGroup(position)} positions.\n\nAssign anyway?`
-            );
+            allWarnings.push(`${playerName} doesn't prefer ${this.getPositionGroup(position)} positions.`);
+        }
+        if (assignmentWarnings.length > 0) {
+            allWarnings.push(...assignmentWarnings.map(w => w.message));
+        }
+
+        // Show warnings if any exist
+        if (allWarnings.length > 0) {
+            const warningMessage = allWarnings.join('\n\n');
+            const confirm = window.confirm(`⚠️ Validation Warning:\n\n${warningMessage}\n\nProceed anyway?`);
             if (!confirm) return;
         }
         
@@ -2891,6 +2926,94 @@ class SoccerApp {
                 return group;
             }
         }
+        return null;
+    }
+
+    validatePlayerAssignment(playerName, targetPosition) {
+        const warnings = [];
+
+        // Rule 1: Check for consecutive bench periods
+        if (targetPosition === 'bench') {
+            const consecutiveBenchWarning = this.checkConsecutiveBenchSitting(playerName);
+            if (consecutiveBenchWarning) {
+                warnings.push(consecutiveBenchWarning);
+            }
+
+            // Rule 2: Check bench frequency (max 1 per 4 periods)
+            const benchFrequencyWarning = this.checkBenchFrequency(playerName);
+            if (benchFrequencyWarning) {
+                warnings.push(benchFrequencyWarning);
+            }
+        }
+
+        // Rule 3: Check goalkeeper jersey prep requirement
+        if (this.getPositionGroup(targetPosition) === 'Goalkeeper') {
+            const goalkeeperWarning = this.checkGoalkeeperJerseyPrep(playerName);
+            if (goalkeeperWarning) {
+                warnings.push(goalkeeperWarning);
+            }
+        }
+
+        return warnings;
+    }
+
+    checkConsecutiveBenchSitting(playerName) {
+        if (this.currentPeriod <= 1) return null;
+
+        const previousLineup = this.currentGame.lineup[this.currentPeriod - 1];
+        if (!previousLineup || !previousLineup.bench.includes(playerName)) {
+            return null;
+        }
+
+        return {
+            type: 'consecutive-bench',
+            message: `${playerName} was on the bench last period. Consider avoiding consecutive bench periods.`,
+            severity: 'warning'
+        };
+    }
+
+    checkBenchFrequency(playerName) {
+        const startPeriod = Math.max(1, this.currentPeriod - 3);
+        let benchCount = 0;
+
+        for (let period = startPeriod; period < this.currentPeriod; period++) {
+            const lineup = this.currentGame.lineup[period];
+            if (lineup && lineup.bench.includes(playerName)) {
+                benchCount++;
+            }
+        }
+
+        if (benchCount >= 1) {
+            return {
+                type: 'bench-frequency',
+                message: `${playerName} has already been on the bench ${benchCount} time(s) in the last 4 periods. Consider limiting bench time.`,
+                severity: 'warning'
+            };
+        }
+
+        return null;
+    }
+
+    checkGoalkeeperJerseyPrep(playerName) {
+        if (this.currentPeriod <= 1) return null;
+
+        const previousLineup = this.currentGame.lineup[this.currentPeriod - 1];
+        if (!previousLineup) return null;
+
+        // Check if it's halftime (assuming even periods are end of halves)
+        const isHalftime = this.currentPeriod % (this.currentGame.periodCount / 2) === 1 && this.currentPeriod > 1;
+        if (isHalftime) return null;
+
+        // Check if player was in jersey prep last period
+        const wasInJerseyPrep = previousLineup.jersey && previousLineup.jersey.includes(playerName);
+        if (!wasInJerseyPrep) {
+            return {
+                type: 'goalkeeper-prep',
+                message: `${playerName} was not in jersey prep last period. Goalkeepers should typically prepare in jersey before starting.`,
+                severity: 'warning'
+            };
+        }
+
         return null;
     }
     
@@ -2964,10 +3087,18 @@ class SoccerApp {
 
     moveToBench(playerName) {
         if (!this.currentGame) return;
-        
+
+        // Check for validation warnings
+        const warnings = this.validatePlayerAssignment(playerName, 'bench');
+        if (warnings.length > 0) {
+            const warningMessages = warnings.map(w => w.message).join('\n\n');
+            const proceed = window.confirm(`⚠️ Validation Warning:\n\n${warningMessages}\n\nProceed anyway?`);
+            if (!proceed) return;
+        }
+
         const currentLineup = this.currentGame.lineup[this.currentPeriod];
-        
-        // Remove player from current position/bench/jersey  
+
+        // Remove player from current position/bench/jersey
         Object.keys(currentLineup.positions).forEach(pos => {
             if (currentLineup.positions[pos] === playerName) {
                 delete currentLineup.positions[pos];
@@ -2975,12 +3106,13 @@ class SoccerApp {
         });
         currentLineup.bench = currentLineup.bench.filter(p => p !== playerName);
         currentLineup.jersey = currentLineup.jersey.filter(p => p !== playerName);
-        
+
         // Add to bench
         currentLineup.bench.push(playerName);
-        
+
         this.saveData();
         this.renderField();
+        this.showSuccessMessage(`${playerName} moved to bench`);
     }
     
     moveToAvailable(playerName) {
@@ -3015,17 +3147,19 @@ class SoccerApp {
         const assignedPlayers = new Set(Object.values(currentLineup.positions));
         const benchPlayers = new Set(currentLineup.bench);
         const jerseyPlayers = new Set(currentLineup.jersey || []);
-        
+        const absentPlayers = new Set(this.currentGame.absentPlayers || []);
+
         // Handle bench and jersey prep selections differently
         if (position === 'bench' || position === 'jersey') {
             const sectionName = position === 'bench' ? 'Bench' : 'Jersey Prep';
             title.textContent = `Add Player to ${sectionName}`;
-            
+
             // Show available players not assigned anywhere
             let availablePlayers = this.currentTeam.players.filter(player => {
-                const isAvailable = !assignedPlayers.has(player.name) && 
-                                   !benchPlayers.has(player.name) && 
-                                   !jerseyPlayers.has(player.name);
+                const isAvailable = !assignedPlayers.has(player.name) &&
+                                   !benchPlayers.has(player.name) &&
+                                   !jerseyPlayers.has(player.name) &&
+                                   !absentPlayers.has(player.name);
                 
                 // For jersey prep, only show players who can play goalkeeper
                 if (position === 'jersey') {
@@ -3073,9 +3207,10 @@ class SoccerApp {
         
         // Show available players who prefer this position (excluding those already assigned anywhere)
         let availablePlayers = this.currentTeam.players.filter(player => {
-            const isAvailable = !assignedPlayers.has(player.name) && 
-                               !benchPlayers.has(player.name) && 
-                               !jerseyPlayers.has(player.name);
+            const isAvailable = !assignedPlayers.has(player.name) &&
+                               !benchPlayers.has(player.name) &&
+                               !jerseyPlayers.has(player.name) &&
+                               !absentPlayers.has(player.name);
             const prefersPosition = player.positions.includes(positionGroup);
             return isAvailable && prefersPosition;
         });
@@ -3285,9 +3420,12 @@ class SoccerApp {
         headerHTML += '<th>Statistics</th>';
         thead.innerHTML = headerHTML;
         
-        // Get all players from the team
-        const allPlayers = this.currentTeam.players.map(p => p.name);
-        
+        // Get all players from the team, excluding absent players
+        const absentPlayers = new Set(this.currentGame.absentPlayers || []);
+        const allPlayers = this.currentTeam.players
+            .filter(p => !absentPlayers.has(p.name))
+            .map(p => p.name);
+
         // Create player-based rows
         tbody.innerHTML = allPlayers.map(playerName => {
             let row = `<tr><td><strong>${playerName}</strong></td>`;
@@ -3301,15 +3439,20 @@ class SoccerApp {
                     for (const [position, player] of Object.entries(periodLineup.positions)) {
                         if (player === playerName) {
                             let substitutionPlayer = null;
-                            
-                            // Check for substitution (if not first period)
+
+                            // Check for substitution (if not first period and not start of second half)
                             if (period > 1) {
-                                const previousLineup = this.currentGame.lineup[period - 1];
-                                if (previousLineup && previousLineup.positions[position]) {
-                                    const previousPlayer = previousLineup.positions[position];
-                                    // If this player wasn't in this position last period
-                                    if (previousPlayer !== playerName) {
-                                        substitutionPlayer = previousPlayer;
+                                const periodsPerHalf = this.currentGame.periodCount / 2;
+                                const isStartOfSecondHalf = period === periodsPerHalf + 1;
+
+                                if (!isStartOfSecondHalf) {
+                                    const previousLineup = this.currentGame.lineup[period - 1];
+                                    if (previousLineup && previousLineup.positions[position]) {
+                                        const previousPlayer = previousLineup.positions[position];
+                                        // If this player wasn't in this position last period
+                                        if (previousPlayer !== playerName) {
+                                            substitutionPlayer = previousPlayer;
+                                        }
                                     }
                                 }
                             }
@@ -4109,26 +4252,53 @@ class SoccerApp {
         const gameCards = completedGames.map(game => {
             const team = this.teams.find(t => t.id === game.teamId);
             const teamName = team ? team.name : 'Unknown Team';
-            const gameDate = new Date(game.date).toLocaleDateString();
-            const completedDate = new Date(game.completed).toLocaleDateString();
+            const gameDate = new Date(game.date).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric'
+            });
+            const completedDate = new Date(game.completed).toLocaleDateString('en-US', {
+                month: 'numeric',
+                day: 'numeric',
+                year: 'numeric'
+            });
 
             return `
                 <div class="game-card" data-game-id="${game.id}">
-                    <div class="game-header">
-                        <h3>${teamName} vs ${game.opponent}</h3>
-                        <span class="game-date">${gameDate}</span>
-                    </div>
-                    <div class="game-details">
-                        <span class="game-info">${game.periodCount} periods • ${game.periodDuration} min each</span>
-                        <span class="completed-date">Completed: ${completedDate}</span>
-                    </div>
-                    <div class="game-actions">
-                        <button class="btn secondary view-game-btn" data-game-id="${game.id}">
-                            📋 View Game
-                        </button>
-                        <button class="btn danger delete-game-btn" data-game-id="${game.id}">
-                            🗑️ Delete
-                        </button>
+                    <div class="game-card-content">
+                        <div class="game-primary">
+                            <div class="game-info">
+                                <h3 class="game-title">${teamName} vs ${game.opponent}</h3>
+                                <p class="game-subtitle">${teamName}</p>
+                            </div>
+                            <div class="game-date-primary">${gameDate}</div>
+                        </div>
+
+                        <div class="game-metadata">
+                            <div class="game-details-modern">
+                                <div class="game-stat">
+                                    <span class="game-stat-icon">⏱️</span>
+                                    <span>${game.periodCount} periods</span>
+                                </div>
+                                <div class="game-stat">
+                                    <span class="game-stat-icon">🕐</span>
+                                    <span>${game.periodDuration} min each</span>
+                                </div>
+                                <div class="game-completion">
+                                    <span>✅</span>
+                                    <span>Completed ${completedDate}</span>
+                                </div>
+                            </div>
+
+                            <div class="game-actions-modern">
+                                <button class="game-action-primary view-game-btn" data-game-id="${game.id}">
+                                    <span>📋</span>
+                                    <span>View Game</span>
+                                </button>
+                                <button class="game-action-secondary delete-game-btn" data-game-id="${game.id}" title="Delete Game">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             `;
@@ -4319,6 +4489,7 @@ class SoccerApp {
 
     renderTableForGame(game, team, tbody) {
         let tableHTML = '';
+        const absentPlayers = new Set(game.absentPlayers || []);
 
         team.players.forEach(player => {
             const playerName = player.name;
@@ -4326,29 +4497,37 @@ class SoccerApp {
 
             let row = `<tr><td class="player-name">${playerName}</td>`;
 
-            // Add period columns
-            for (let period = 1; period <= game.periodCount; period++) {
-                const periodLineup = game.lineup[period];
-                let assignment = '-';
+            // Check if player was absent for this game
+            if (absentPlayers.has(playerName)) {
+                // Fill all periods with "Absent" for absent players
+                for (let period = 1; period <= game.periodCount; period++) {
+                    row += `<td><span class="position-card absent">Absent</span></td>`;
+                }
+            } else {
+                // Add period columns for present players
+                for (let period = 1; period <= game.periodCount; period++) {
+                    const periodLineup = game.lineup[period];
+                    let assignment = '-';
 
-                if (periodLineup && periodLineup.positions) {
-                    // Check field positions
-                    for (const [position, assignedPlayer] of Object.entries(periodLineup.positions)) {
-                        if (assignedPlayer === playerName) {
-                            assignment = this.createPositionCard(position, false);
-                            break;
+                    if (periodLineup && periodLineup.positions) {
+                        // Check field positions
+                        for (const [position, assignedPlayer] of Object.entries(periodLineup.positions)) {
+                            if (assignedPlayer === playerName) {
+                                assignment = this.createPositionCard(position, false);
+                                break;
+                            }
+                        }
+
+                        // If not in a field position, check if on bench or jersey
+                        if (assignment === '-' && periodLineup.jersey && periodLineup.jersey.includes(playerName)) {
+                            assignment = '<span class="position-card jersey">Jersey</span>';
+                        } else if (assignment === '-' && periodLineup.bench.includes(playerName)) {
+                            assignment = '<span class="position-card bench">Bench</span>';
                         }
                     }
 
-                    // If not in a field position, check if on bench or jersey
-                    if (assignment === '-' && periodLineup.jersey && periodLineup.jersey.includes(playerName)) {
-                        assignment = '<span class="position-card jersey">Jersey</span>';
-                    } else if (assignment === '-' && periodLineup.bench.includes(playerName)) {
-                        assignment = '<span class="position-card bench">Bench</span>';
-                    }
+                    row += `<td>${assignment}</td>`;
                 }
-
-                row += `<td>${assignment}</td>`;
             }
 
             // Add statistics
