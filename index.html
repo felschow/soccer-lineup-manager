@@ -108,6 +108,9 @@
                 <span class="app-icon">⚽</span>
                 <h1>SimpleSquads</h1>
             </div>
+            <div class="header-center">
+                <h2 id="pageTitle" class="page-title">Team Management</h2>
+            </div>
             <div class="header-actions">
                 <button id="installAppBtn" class="install-app-btn" style="display: none;" title="Install App">
                     <span class="install-icon">📱</span>
@@ -128,9 +131,6 @@
             <!-- Teams Tab Content -->
             <div class="tab-content active" id="teamsTab">
                 <section class="tab-section">
-                    <div class="section-header">
-                        <h2>Team Management</h2>
-                    </div>
                     <div id="teamsList" class="teams-list">
                         <p class="empty-state">No teams yet. Create your first team!</p>
                     </div>
@@ -266,13 +266,13 @@
 
                             <div class="timer-controls-modern">
                                 <button id="timerPrevious" class="control-btn secondary" title="Previous Period">
-                                    <span class="control-icon">⏮️</span>
+                                    <span class="control-icon">‹‹</span>
                                 </button>
                                 <button id="timerPlayPause" class="control-btn primary" title="Play/Pause">
-                                    <span class="control-icon">▶️</span>
+                                    <span class="control-icon">▶</span>
                                 </button>
                                 <button id="timerNext" class="control-btn secondary" title="Next Period">
-                                    <span class="control-icon">⏭️</span>
+                                    <span class="control-icon">››</span>
                                 </button>
                             </div>
                         </div>
@@ -289,34 +289,12 @@
 
                         <!-- Upcoming Substitutions -->
                         <div class="timer-notifications">
-                            <h3>🔔 Upcoming Substitutions</h3>
+                            <h3>⚠ Upcoming Substitutions</h3>
                             <div id="timerUpcomingSubs" class="upcoming-subs-list">
                                 <p class="no-subs-message">No upcoming substitutions scheduled</p>
                             </div>
                         </div>
 
-                        <!-- Quick Actions -->
-                        <div class="timer-quick-actions">
-                            <h3>⚡ Quick Actions</h3>
-                            <div class="quick-actions-grid">
-                                <button id="emergencySubBtn" class="btn quick-action-btn warning">
-                                    <span class="quick-action-icon">🔄</span>
-                                    <span class="quick-action-text">Emergency Sub</span>
-                                </button>
-                                <button id="injurySubBtn" class="btn quick-action-btn danger">
-                                    <span class="quick-action-icon">🤕</span>
-                                    <span class="quick-action-text">Injury Sub</span>
-                                </button>
-                                <button id="skipPeriodBtn" class="btn quick-action-btn secondary">
-                                    <span class="quick-action-icon">⏭️</span>
-                                    <span class="quick-action-text">Skip Period</span>
-                                </button>
-                                <button id="gameNotesBtn" class="btn quick-action-btn secondary">
-                                    <span class="quick-action-icon">📝</span>
-                                    <span class="quick-action-text">Game Notes</span>
-                                </button>
-                            </div>
-                        </div>
 
                     </div>
 
@@ -410,26 +388,6 @@
                 </section>
             </div>
 
-            <!-- Settings Tab Content -->
-            <div class="tab-content" id="settingsTab">
-                <section class="tab-section">
-                    <div class="section-header">
-                        <h2>Settings</h2>
-                    </div>
-                    <div class="settings-content">
-                        <div class="setting-group">
-                            <h3>Game Management</h3>
-                            <button id="exportDataBtn" class="btn secondary">📥 Export Data</button>
-                            <button id="clearDataBtn" class="btn secondary">🗑️ Clear All Data</button>
-                        </div>
-                        <div class="setting-group">
-                            <h3>About</h3>
-                            <p>SimpleSquads Manager v2.0</p>
-                            <p>Built with modern web technologies</p>
-                        </div>
-                    </div>
-                </section>
-            </div>
 
         </main>
 
@@ -661,23 +619,20 @@
 
         <!-- Native App Navigation -->
         <nav class="native-nav">
-            <button class="nav-item active" data-tab="teamsTab" title="Teams">
+            <button class="nav-item active" data-tab="teamsTab" title="Teams" data-tooltip="Team Management">
                 <span class="nav-icon">👥</span>
             </button>
-            <button class="nav-item" data-tab="fieldTab" title="Field">
+            <button class="nav-item" data-tab="fieldTab" title="Field" data-tooltip="Field View">
                 <span class="nav-icon">⚽</span>
             </button>
-            <button class="nav-item" data-tab="tableTab" title="Table">
+            <button class="nav-item" data-tab="tableTab" title="Table" data-tooltip="Table View">
                 <span class="nav-icon">📋</span>
             </button>
-            <button class="nav-item" data-tab="timerTab" title="Timer">
+            <button class="nav-item" data-tab="timerTab" title="Timer" data-tooltip="Timer">
                 <span class="nav-icon">⏱️</span>
             </button>
-            <button class="nav-item" data-tab="historyTab" title="History">
+            <button class="nav-item" data-tab="historyTab" title="History" data-tooltip="History">
                 <span class="nav-icon">📚</span>
-            </button>
-            <button class="nav-item" data-tab="settingsTab" title="Settings">
-                <span class="nav-icon">⚙️</span>
             </button>
         </nav>
 

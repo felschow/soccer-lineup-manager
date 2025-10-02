@@ -1152,9 +1152,6 @@ class SoccerApp {
             case 'tableTab':
                 this.completeGame();
                 break;
-            case 'settingsTab':
-                // Could add settings actions here
-                break;
         }
     }
     
@@ -1189,17 +1186,37 @@ class SoccerApp {
                     fab.classList.remove('show');
                 }
                 break;
-            case 'settingsTab':
-                fab.classList.remove('show');
-                break;
             default:
                 fab.classList.remove('show');
         }
     }
     
     updateHeaderForTab(tabId) {
-        // Header elements removed - unified headers handle this now
-        // Method kept for compatibility but no longer performs any actions
+        const pageTitle = document.getElementById('pageTitle');
+        if (!pageTitle) return;
+
+        let title = '';
+        switch(tabId) {
+            case 'teamsTab':
+                title = 'Team Management';
+                break;
+            case 'fieldTab':
+                title = this.isViewingHistory ? 'Field View (History)' : 'Field View';
+                break;
+            case 'tableTab':
+                title = this.isViewingHistory ? 'Table View (History)' : 'Table View';
+                break;
+            case 'timerTab':
+                title = 'Timer';
+                break;
+            case 'historyTab':
+                title = 'Game History';
+                break;
+            default:
+                title = 'SimpleSquads';
+        }
+
+        pageTitle.textContent = title;
     }
     
     initializeNavigation() {
@@ -2114,13 +2131,13 @@ class SoccerApp {
                     <div class="team-actions">
                         ${isSelected ?
                             (hasCurrentGame ?
-                                '<button class="btn success continue-game-btn" data-team-id="' + team.id + '">🎮 Continue Game</button>' :
-                                '<button class="btn primary start-game-btn" data-team-id="' + team.id + '">🎮 Start New Game</button>'
+                                '<button class="btn success continue-game-btn" data-team-id="' + team.id + '">Continue Game</button>' :
+                                '<button class="btn primary start-game-btn" data-team-id="' + team.id + '">Start New Game</button>'
                             ) :
                             ''
                         }
-                        <button class="btn secondary edit-team-btn" data-team-id="${team.id}">✏️ Edit</button>
-                        <button class="btn secondary delete-team-btn" data-team-id="${team.id}" style="color: #dc2626;">🗑️ Delete</button>
+                        <button class="btn secondary edit-team-btn" data-team-id="${team.id}">Edit</button>
+                        <button class="btn secondary delete-team-btn" data-team-id="${team.id}" style="color: #dc2626;">Delete</button>
                     </div>
                 </div>
             `;
