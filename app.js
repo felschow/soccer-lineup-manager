@@ -1788,6 +1788,11 @@ class SoccerApp {
 
         // Hide team creation overlay and return to teams tab
         document.getElementById('teamCreationSection').style.display = 'none';
+
+        // Show bottom nav
+        const nav = document.querySelector('.native-nav');
+        if (nav) nav.style.display = 'flex';
+
         this.switchTab('teamsTab');
     }
     
@@ -1801,6 +1806,10 @@ class SoccerApp {
             return;
         }
         teamCreationSection.style.display = 'block';
+
+        // Hide bottom nav when editing team
+        const nav = document.querySelector('.native-nav');
+        if (nav) nav.style.display = 'none';
 
         const title = document.getElementById('teamCreationTitle');
         const nameInput = document.getElementById('teamName');
