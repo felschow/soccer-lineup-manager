@@ -939,8 +939,8 @@ class SoccerApp {
             const result = await window.firebaseService.signOut();
 
             if (result.success) {
-                // The userSignedOut event will be triggered automatically by Firebase
-                // which will call handleUserSignedOut() to clear data and update UI
+                // Reload the page to show login screen
+                window.location.reload();
             } else {
                 console.error('Sign out error:', result.error);
                 this.showErrorMessage('Failed to sign out. Please try again.');
