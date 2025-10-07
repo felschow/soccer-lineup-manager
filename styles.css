@@ -4292,7 +4292,8 @@ body {
         min-height: 56px;
     }
 
-    .header-center {
+    /* Hide header-center by default on mobile (page titles in app header) */
+    .app-header .header-center {
         display: none;
     }
 
