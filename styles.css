@@ -39,7 +39,7 @@
     --soft-white: #3A3A3C;          /* Secondary text (medium dark) */
 
     /* Gradients */
-    --gradient-hero: linear-gradient(135deg, #F2F2F7 0%, #E5E5EA 100%);
+    --gradient-hero: linear-gradient(135deg, #E0E0E5 0%, #D0D0D5 100%);
     --gradient-button: linear-gradient(135deg, #34C759 0%, #30B350 100%);
     --gradient-gold: linear-gradient(135deg, #FFD60A 0%, #F2C94C 100%);
 
