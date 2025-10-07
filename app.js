@@ -80,6 +80,8 @@ class SoccerApp {
         this.currentView = 'field'; // 'field' or 'table'
         this.draggedPlayer = null;
         this.authStateLockedIn = false; // Initialize auth state as unlocked
+        this.hasUnsavedTeamChanges = false;
+        this.originalFormData = null;
 
         // History functionality
         this.historicalGame = null;
@@ -1347,6 +1349,14 @@ class SoccerApp {
         if (backToTeamsBtn) backToTeamsBtn.addEventListener('click', () => this.showTeamSection());
         const cancelTeamBtn = document.getElementById('cancelTeamBtn');
         if (cancelTeamBtn) cancelTeamBtn.addEventListener('click', () => this.showTeamSection());
+
+        // Browser back button and tab closing detection
+        window.addEventListener('beforeunload', (e) => {
+            if (this.hasUnsavedTeamChanges) {
+                e.preventDefault();
+                e.returnValue = ''; // Chrome requires returnValue to be set
+            }
+        });
         const addPlayerBtn = document.getElementById('addPlayerBtn');
         if (addPlayerBtn) addPlayerBtn.addEventListener('click', () => this.addPlayerRow());
         const teamForm = document.getElementById('teamForm');
@@ -1771,7 +1781,11 @@ class SoccerApp {
     }
     
     // ===== TEAM MANAGEMENT =====
-    showTeamSection() {
+    async showTeamSection() {
+        // Check for unsaved changes before navigating away
+        const canProceed = await this.checkUnsavedChanges();
+        if (!canProceed) return;
+
         // Hide team creation overlay and return to teams tab
         document.getElementById('teamCreationSection').style.display = 'none';
         this.switchTab('teamsTab');
@@ -1787,21 +1801,21 @@ class SoccerApp {
             return;
         }
         teamCreationSection.style.display = 'block';
-        
+
         const title = document.getElementById('teamCreationTitle');
         const nameInput = document.getElementById('teamName');
         const playersContainer = document.getElementById('playersContainer');
-        
+
         if (team) {
             title.textContent = 'Edit Team';
             nameInput.value = team.name;
             nameInput.dataset.teamId = team.id;
-            
+
             // Set team size and formation
             if (team.teamSize) {
                 document.querySelector(`input[name="teamSize"][value="${team.teamSize}"]`).checked = true;
                 this.updateFormationSelector(team.teamSize);
-                
+
                 if (team.formation) {
                     setTimeout(() => {
                         const formationInput = document.querySelector(`input[name="formation"][value="${team.formation}"]`);
@@ -1809,18 +1823,18 @@ class SoccerApp {
                     }, 100);
                 }
             }
-            
+
             // Clear container and populate with existing players
             playersContainer.innerHTML = '';
             team.players.forEach(player => {
                 this.addPlayerRow(player.name, player.positions);
             });
-            
+
             // Handle existing logo
             const preview = document.getElementById('logoPreview');
             const previewImg = document.getElementById('logoPreviewImg');
             const logoInput = document.getElementById('teamLogoInput');
-            
+
             if (team.logo) {
                 previewImg.src = team.logo;
                 preview.style.display = 'block';
@@ -1834,27 +1848,132 @@ class SoccerApp {
             title.textContent = 'Create New Team';
             nameInput.value = '';
             delete nameInput.dataset.teamId;
-            
+
             // Reset form
             document.querySelectorAll('input[name="teamSize"]').forEach(input => input.checked = false);
             document.querySelectorAll('input[name="formation"]').forEach(input => input.checked = false);
             document.getElementById('formationSelector').innerHTML = '<p class="empty-state">Select team size first</p>';
-            
+
             // Reset logo
             const preview = document.getElementById('logoPreview');
             const logoInput = document.getElementById('teamLogoInput');
             preview.style.display = 'none';
             logoInput.value = '';
             window.currentLogoData = null;
-            
+
             // Reset to single empty player row
             playersContainer.innerHTML = '';
             this.addPlayerRow();
         }
-        
+
+        // Capture initial form data and reset unsaved changes flag
+        this.hasUnsavedTeamChanges = false;
+        setTimeout(() => {
+            this.captureFormData();
+            this.setupFormChangeListeners();
+        }, 150);
+
         nameInput.focus();
     }
     
+    captureFormData() {
+        const nameInput = document.getElementById('teamName');
+        const selectedTeamSize = document.querySelector('input[name="teamSize"]:checked');
+        const selectedFormation = document.querySelector('input[name="formation"]:checked');
+        const playerRows = document.querySelectorAll('.player-row');
+
+        const players = [];
+        playerRows.forEach(row => {
+            const playerName = row.querySelector('.player-name')?.value || '';
+            const checkedPositions = Array.from(row.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            players.push({ name: playerName, positions: checkedPositions });
+        });
+
+        this.originalFormData = {
+            name: nameInput?.value || '',
+            teamSize: selectedTeamSize?.value || null,
+            formation: selectedFormation?.value || null,
+            players: JSON.stringify(players),
+            logo: window.currentLogoData || null
+        };
+    }
+
+    setupFormChangeListeners() {
+        const teamForm = document.getElementById('teamForm');
+        if (!teamForm) return;
+
+        // Listen for any input/change events on the form
+        teamForm.addEventListener('input', () => {
+            this.hasUnsavedTeamChanges = true;
+        });
+
+        teamForm.addEventListener('change', () => {
+            this.hasUnsavedTeamChanges = true;
+        });
+
+        // Listen for logo changes
+        const logoInput = document.getElementById('teamLogoInput');
+        if (logoInput) {
+            logoInput.addEventListener('change', () => {
+                this.hasUnsavedTeamChanges = true;
+            });
+        }
+
+        // Listen for player row additions/removals
+        const playersContainer = document.getElementById('playersContainer');
+        if (playersContainer) {
+            const observer = new MutationObserver(() => {
+                this.hasUnsavedTeamChanges = true;
+            });
+            observer.observe(playersContainer, { childList: true, subtree: true });
+        }
+    }
+
+    checkUnsavedChanges() {
+        if (!this.hasUnsavedTeamChanges) {
+            return true; // No unsaved changes, proceed
+        }
+
+        // Show custom confirmation dialog
+        return this.showUnsavedChangesDialog();
+    }
+
+    showUnsavedChangesDialog() {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('playerModal');
+            const modalContent = modal.querySelector('.modal-content');
+
+            modalContent.innerHTML = `
+                <div class="modal-header">
+                    <h2>Unsaved Changes</h2>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 20px; color: #4B5563; line-height: 1.6;">
+                        You have unsaved changes to this team. If you leave now, your changes will be lost.
+                    </p>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                        <button class="btn btn-secondary" id="unsavedStayBtn">Stay and Save</button>
+                        <button class="btn" id="unsavedLeaveBtn" style="background: #EF4444; color: white;">Leave Without Saving</button>
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+
+            document.getElementById('unsavedStayBtn').addEventListener('click', () => {
+                modal.style.display = 'none';
+                resolve(false); // Don't proceed
+            });
+
+            document.getElementById('unsavedLeaveBtn').addEventListener('click', () => {
+                modal.style.display = 'none';
+                this.hasUnsavedTeamChanges = false; // Reset flag
+                resolve(true); // Proceed with navigation
+            });
+        });
+    }
+
     updateFormationSelector(teamSize) {
         const formationSelector = document.getElementById('formationSelector');
         const formations = this.formations[teamSize];
@@ -2048,9 +2167,13 @@ class SoccerApp {
         
         this.saveData();
         this.renderTeams();
+
+        // Reset unsaved changes flag before navigating
+        this.hasUnsavedTeamChanges = false;
+
         this.showTeamSection();
         this.showSuccessMessage(`Team "${name}" saved successfully!`);
-        
+
         // Clear logo data
         window.currentLogoData = null;
     }
