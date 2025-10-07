@@ -395,10 +395,6 @@
                         <button id="backToTeamsBtn" class="btn btn-secondary">← Back to Teams</button>
                         <h1 id="teamCreationTitle">Create New Team</h1>
                     </div>
-                    <div class="header-right">
-                        <button type="button" class="btn btn-secondary" id="cancelTeamBtn">Cancel</button>
-                        <button type="submit" form="teamForm" class="btn btn-primary">Save Team</button>
-                    </div>
                 </div>
 
                 <form id="teamForm" class="team-creation-form">
@@ -408,7 +404,7 @@
                             <label>Team Name</label>
                             <input type="text" id="teamName" required placeholder="Enter team name">
                         </div>
-                        
+
                         <div class="form-group">
                             <label>Team Logo (Optional)</label>
                             <div class="logo-upload-section">
@@ -422,7 +418,7 @@
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="form-group">
                             <label>Team Size</label>
                             <div class="team-size-selector">
@@ -444,7 +440,7 @@
                                 </label>
                             </div>
                         </div>
-                        
+
                         <div class="form-group">
                             <label>Formation</label>
                             <div id="formationSelector" class="formation-selector">
@@ -452,7 +448,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Players -->
                     <div class="creation-card">
                         <div class="card-header">
@@ -462,6 +458,12 @@
                         <div id="playersContainer" class="players-container">
                             <!-- Players will be added dynamically -->
                         </div>
+                    </div>
+
+                    <!-- Action Buttons at Bottom -->
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelTeamBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Team</button>
                     </div>
                 </form>
             </div>

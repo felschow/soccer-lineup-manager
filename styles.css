@@ -4939,7 +4939,6 @@ body {
         margin: 0 0 12px 0 !important;
         border-radius: 8px !important;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
-        flex-direction: column !important;
         gap: 10px !important;
         width: 100% !important;
         box-sizing: border-box !important;
@@ -4950,9 +4949,7 @@ body {
         font-weight: 600 !important;
         color: #374151 !important;
         margin: 0 !important;
-        width: 100% !important;
         text-align: center !important;
-        order: 2 !important;
     }
 
     .creation-header .header-left {
@@ -4961,23 +4958,6 @@ body {
         flex-direction: row !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        order: 1 !important;
-    }
-
-    .creation-header .header-right {
-        gap: 8px !important;
-        width: 100% !important;
-        justify-content: space-between !important;
-        order: 3 !important;
-    }
-
-    .creation-header .btn {
-        padding: 10px 16px !important;
-        font-size: 0.85rem !important;
-        border-radius: 8px !important;
-        font-weight: 500 !important;
-        flex: 1 !important;
-        white-space: nowrap !important;
     }
 
     #backToTeamsBtn {
@@ -5006,7 +4986,18 @@ body {
         width: 100% !important;
         box-sizing: border-box !important;
     }
-    
+
+    .form-actions {
+        flex-direction: column !important;
+        gap: 10px !important;
+        padding: 12px 0 !important;
+    }
+
+    .form-actions .btn {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
     .position-checkboxes {
         grid-template-columns: repeat(2, 1fr) !important;
         gap: 4px !important;
@@ -5975,6 +5966,19 @@ body {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    padding-bottom: 20px;
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    padding: 16px 0;
+    margin-top: 20px;
+}
+
+.form-actions .btn {
+    min-width: 120px;
 }
 
 .creation-card {
