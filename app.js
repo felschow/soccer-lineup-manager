@@ -1349,8 +1349,6 @@ class SoccerApp {
         if (backToTeamsBtn) backToTeamsBtn.addEventListener('click', () => this.showTeamSection());
         const cancelTeamBtn = document.getElementById('cancelTeamBtn');
         if (cancelTeamBtn) cancelTeamBtn.addEventListener('click', () => this.showTeamSection());
-        const cancelTeamBtnTop = document.getElementById('cancelTeamBtnTop');
-        if (cancelTeamBtnTop) cancelTeamBtnTop.addEventListener('click', () => this.showTeamSection());
 
         // Browser back button and tab closing detection
         window.addEventListener('beforeunload', (e) => {
