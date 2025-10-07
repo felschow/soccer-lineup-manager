@@ -2527,7 +2527,7 @@ class SoccerApp {
                 <button class="period-nav-btn ${!canGoLeft ? 'disabled' : ''}"
                         id="periodPrev"
                         ${!canGoLeft ? 'disabled' : ''}>
-                    ←
+                    ‹
                 </button>
                 <div class="current-period-display">
                     Period ${this.currentPeriod}
@@ -2535,7 +2535,7 @@ class SoccerApp {
                 <button class="period-nav-btn ${!canGoRight ? 'disabled' : ''}"
                         id="periodNext"
                         ${!canGoRight ? 'disabled' : ''}>
-                    →
+                    ›
                 </button>
             </div>
         `;
@@ -3717,6 +3717,7 @@ class SoccerApp {
             const playingTime = `${stats.totalPlayingMinutes}min`;
             const mostPlayed = mostPlayedPosition[1] > 0 ?
                 `${mostPlayedPosition[0]} (${mostPlayedPosition[1]}x)` : 'None';
+            const totalSits = stats.benchCount + stats.jerseyCount;
 
             html += `
                 <div class="stat-player">
@@ -3724,7 +3725,7 @@ class SoccerApp {
                     <div class="stat-summary">
                         <span>${playingTime}</span>
                         <span>${mostPlayed}</span>
-                        <span>Sits: ${stats.benchCount}</span>
+                        <span>Sits: ${totalSits}</span>
                     </div>
                 </div>
             `;
@@ -3823,16 +3824,18 @@ class SoccerApp {
     
     formatPlayerStats(stats) {
         if (!stats) return '-';
-        
+
         const positionList = Object.entries(stats.positionCounts)
             .sort((a, b) => b[1] - a[1]) // Sort by frequency
             .map(([pos, count]) => this.createStatPositionCard(pos, count))
             .join(' ');
-        
+
+        const totalSits = stats.benchCount + stats.jerseyCount;
+
         return `
             <div class="player-stats">
                 <div class="stat-line"><strong>${stats.totalPlayingMinutes}min</strong> total</div>
-                <div class="stat-line">Sits: ${stats.benchCount}</div>
+                <div class="stat-line">Sits: ${totalSits}</div>
                 ${positionList ? `<div class="stat-line positions">${positionList}</div>` : ''}
             </div>
         `;
@@ -4022,7 +4025,7 @@ class SoccerApp {
 
         // Update UI
         const playPauseBtn = document.getElementById('timerPlayPause');
-        playPauseBtn.querySelector('.control-icon').textContent = '⏸️';
+        playPauseBtn.querySelector('.control-icon').textContent = '⏸';
 
         // Start interval
         this.gameTimer.intervalId = setInterval(() => {
@@ -4039,7 +4042,7 @@ class SoccerApp {
 
         // Update UI
         const playPauseBtn = document.getElementById('timerPlayPause');
-        playPauseBtn.querySelector('.control-icon').textContent = '▶️';
+        playPauseBtn.querySelector('.control-icon').textContent = '▶';
     }
 
     resetTimer() {
@@ -4347,7 +4350,18 @@ class SoccerApp {
 
                             <div class="game-actions-modern">
                                 <button class="game-action-primary view-game-btn" data-game-id="${game.id}">
-                                    <span>📋</span>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0;">
+                                        <!-- Outer eye shape -->
+                                        <path d="M12 5C7 5 2.73 8.11 1 12.5C2.73 16.89 7 20 12 20C17 20 21.27 16.89 23 12.5C21.27 8.11 17 5 12 5Z" fill="#1c1c1e" stroke="#1c1c1e" stroke-width="1.5"/>
+                                        <!-- White of the eye -->
+                                        <ellipse cx="12" cy="12.5" rx="5.5" ry="4.5" fill="white"/>
+                                        <!-- Iris (green) -->
+                                        <circle cx="12" cy="12.5" r="3" fill="#34c759"/>
+                                        <!-- Pupil -->
+                                        <circle cx="12" cy="12.5" r="1.5" fill="#1c1c1e"/>
+                                        <!-- Light reflection -->
+                                        <circle cx="13" cy="11.5" r="0.8" fill="white" opacity="0.9"/>
+                                    </svg>
                                     <span>View Game</span>
                                 </button>
                                 <button class="game-action-secondary delete-game-btn" data-game-id="${game.id}" title="Delete Game">
@@ -4593,9 +4607,11 @@ class SoccerApp {
                 .map(([position, count]) => this.createStatPositionCard(position, count))
                 .join(' ');
 
+            const totalSits = stats.benchCount + stats.jerseyCount;
+
             row += `<td class="player-stats">
                 <div class="stat-line positions">${positionsHtml}</div>
-                <div class="stat-line">Sits: ${stats.benchCount}</div>
+                <div class="stat-line">Sits: ${totalSits}</div>
             </td>`;
 
             row += '</tr>';
