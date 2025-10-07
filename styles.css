@@ -5981,6 +5981,11 @@ body {
     min-width: 120px;
 }
 
+.form-actions-top {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
 .creation-card {
     background: var(--neutral-0);
     border-radius: var(--radius-2xl);
