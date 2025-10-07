@@ -1699,6 +1699,7 @@ body {
     background: #f8fafc;
     z-index: 1000;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 20px 20px 100px 20px;
 }
 
@@ -4923,45 +4924,87 @@ body {
     }
     
     /* Mobile edit team header redesign */
+    .overlay-section {
+        padding: 12px !important;
+    }
+
+    .team-creation-container {
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
     .creation-header {
-        padding: 12px 16px !important;
-        margin-bottom: 16px !important;
+        padding: 10px !important;
+        margin: 0 0 12px 0 !important;
         border-radius: 8px !important;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
     }
-    
+
     .creation-header h1 {
-        font-size: 1.3rem !important;
-        font-weight: 500 !important;
+        font-size: 1.1rem !important;
+        font-weight: 600 !important;
         color: #374151 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        text-align: center !important;
+        order: 2 !important;
     }
-    
+
     .creation-header .header-left {
-        gap: 12px !important;
+        gap: 8px !important;
+        width: 100% !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        order: 1 !important;
     }
-    
+
     .creation-header .header-right {
         gap: 8px !important;
+        width: 100% !important;
+        justify-content: space-between !important;
+        order: 3 !important;
     }
-    
+
     .creation-header .btn {
-        padding: 8px 12px !important;
+        padding: 10px 16px !important;
         font-size: 0.85rem !important;
-        border-radius: 6px !important;
+        border-radius: 8px !important;
         font-weight: 500 !important;
+        flex: 1 !important;
+        white-space: nowrap !important;
     }
-    
+
     #backToTeamsBtn {
-        color: #6b7280 !important;
-        background: #f9fafb !important;
-        border: 1px solid #e5e7eb !important;
+        padding: 10px !important;
+        font-size: 1.1rem !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
     }
-    
+
     /* Mobile Players & Positions section - fix horizontal scrolling */
     .players-container {
         grid-template-columns: 1fr !important;
         gap: 12px !important;
-        padding-right: 4px !important;
+        padding-right: 0 !important;
+    }
+
+    .team-creation-form {
+        overflow-x: hidden !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .creation-card {
+        overflow-x: hidden !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
     }
     
     .position-checkboxes {
@@ -5894,6 +5937,7 @@ body {
     max-width: 900px;
     margin: 0 auto;
     width: 100%;
+    overflow-x: hidden;
 }
 
 .creation-header {
