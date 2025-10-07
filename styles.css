@@ -1678,7 +1678,7 @@ body {
     text-wrap: balance;
 }
 
-#historyTab .section-header h2 {
+#historyTab .section-header {
     display: none;
 }
 
@@ -2740,8 +2740,16 @@ body {
 }
 
 .jersey-slot:empty::after {
-    content: "Drop player to prep jersey";
-    opacity: 0.7;
+    content: "Click to add player to prep jersey";
+    color: var(--premium-white);
+    opacity: 0.8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.85rem;
+    padding: 10px;
+    pointer-events: none;
 }
 
 /* Modern responsive jersey slot - dynamic sizing to prevent overlaps */
@@ -2787,6 +2795,20 @@ body {
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.players-list.bench:empty::after {
+    content: "Click to add player to bench";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--premium-white);
+    opacity: 0.8;
+    text-align: center;
+    padding: 20px;
+    font-size: 0.9rem;
+    pointer-events: none;
 }
 
 /* Dynamic responsive bench player items */
@@ -3383,7 +3405,7 @@ body {
 }
 
 .modal-header h3::before {
-    content: '🎮';
+    content: '';
     font-size: 1.75rem;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
@@ -4270,6 +4292,10 @@ body {
         min-height: 56px;
     }
 
+    .header-center {
+        display: none;
+    }
+
     .app-title {
         gap: 8px;
     }
@@ -4548,16 +4574,18 @@ body {
         font-size: 0.9rem !important;
         margin-bottom: 6px !important;
         text-align: center;
-        background: rgba(79, 70, 229, 0.1);
+        background: var(--space-gray-2);
         padding: 8px;
         border-radius: 6px;
         cursor: pointer;
         transition: all 0.2s ease;
         user-select: none;
+        border: 1px solid var(--glass-border);
+        color: var(--premium-white) !important;
     }
-    
+
     .bench-section h3:active, .jersey-section h3:active {
-        background: rgba(79, 70, 229, 0.2);
+        background: var(--space-gray-3);
         transform: scale(0.98);
     }
     
@@ -4565,19 +4593,21 @@ body {
         min-height: 80px !important;
         padding: 8px 8px 12px 8px !important;
         overflow-y: visible;
-        border: 2px dashed rgba(79, 70, 229, 0.3);
+        border: 2px dashed var(--glass-border);
         border-radius: 6px;
-        background: rgba(255, 255, 255, 0.8);
+        background: var(--space-gray-2);
+        cursor: pointer;
     }
 
     .jersey-slot {
-        min-height: 60px !important;
-        max-height: 60px !important;
-        padding: 6px !important;
+        min-height: 90px !important;
+        max-height: 105px !important;
+        padding: 8px 8px 12px 8px !important;
         overflow: visible;
-        border: 2px dashed #8b5cf6;
+        border: 2px dashed var(--glass-border);
         border-radius: 6px;
-        background: rgba(139, 92, 246, 0.05);
+        background: var(--space-gray-2);
+        cursor: pointer;
     }
     
     /* Compact player items for mobile bench/jersey */
@@ -6549,7 +6579,7 @@ body {
 .games-list {
     display: grid;
     gap: 24px;
-    margin-top: 20px;
+    margin-top: 0;
 }
 
 .game-card {

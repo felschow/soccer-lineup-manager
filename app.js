@@ -1436,7 +1436,30 @@ class SoccerApp {
         if (skipPeriodBtn) skipPeriodBtn.addEventListener('click', () => this.skipToNextPeriod());
         const gameNotesBtn = document.getElementById('gameNotesBtn');
         if (gameNotesBtn) gameNotesBtn.addEventListener('click', () => this.showGameNotesModal());
-        
+
+        // Direct listeners for bench and jersey areas
+        const benchPlayersEl = document.getElementById('benchPlayers');
+        if (benchPlayersEl) {
+            benchPlayersEl.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('player-item') && !e.target.closest('.player-item')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showPlayerSelectionModal('bench');
+                }
+            });
+        }
+
+        const jerseyPlayersEl = document.getElementById('jerseyPlayers');
+        if (jerseyPlayersEl) {
+            jerseyPlayersEl.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('player-item') && !e.target.closest('.player-item')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showPlayerSelectionModal('jersey');
+                }
+            });
+        }
+
         // Modal handling
         document.addEventListener('click', (e) => {
             if (e.target && e.target.classList && (e.target.classList.contains('modal') || e.target.classList.contains('modal-close'))) {
@@ -1660,30 +1683,46 @@ class SoccerApp {
                 }
             }
             
-            // Handle bench/jersey area clicks
-            if (e.target && e.target.id === 'benchPlayers') {
-                e.preventDefault();
-                e.stopPropagation();
-                this.showPlayerSelectionModal('bench');
+            // Handle bench/jersey area clicks (including empty state)
+            if (e.target && (e.target.id === 'benchPlayers' ||
+                (e.target.classList.contains('players-list') && e.target.classList.contains('bench')) ||
+                e.target.closest('.bench-section')?.querySelector('#benchPlayers') === document.getElementById('benchPlayers'))) {
+
+                // Don't trigger if clicking on a player item
+                if (!e.target.classList.contains('player-item') && !e.target.closest('.player-item')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showPlayerSelectionModal('bench');
+                    return;
+                }
             }
-            
-            if (e.target && e.target.id === 'jerseyPlayers') {
-                e.preventDefault();
-                e.stopPropagation();
-                this.showPlayerSelectionModal('jersey');
+
+            if (e.target && (e.target.id === 'jerseyPlayers' ||
+                e.target.classList.contains('jersey-slot') ||
+                e.target.closest('.jersey-section')?.querySelector('#jerseyPlayers') === document.getElementById('jerseyPlayers'))) {
+
+                // Don't trigger if clicking on a player item
+                if (!e.target.classList.contains('player-item') && !e.target.closest('.player-item')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showPlayerSelectionModal('jersey');
+                    return;
+                }
             }
-            
+
             // Handle bench/jersey section header clicks
             if (e.target && e.target.tagName === 'H3') {
                 if (e.target.textContent === 'Bench') {
                     e.preventDefault();
                     e.stopPropagation();
                     this.showPlayerSelectionModal('bench');
+                    return;
                 }
                 if (e.target.textContent === 'Jersey Prep') {
                     e.preventDefault();
                     e.stopPropagation();
                     this.showPlayerSelectionModal('jersey');
+                    return;
                 }
             }
         });
