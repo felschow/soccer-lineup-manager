@@ -4152,7 +4152,7 @@ body {
 .user-menu {
     position: fixed;
     top: 76px;
-    right: calc(max(0px, (100vw - 1200px) / 2) + 20px);
+    right: max(20px, calc((100vw - 1200px) / 2 + 20px));
     background: white;
     border-radius: 8px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
