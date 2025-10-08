@@ -2263,7 +2263,29 @@ class SoccerApp {
         const createTeamCard = `
             <div class="create-team-card" id="createTeamCard">
                 <div class="create-team-content">
-                    <div class="create-team-icon">🚀</div>
+                    <div class="create-team-icon">
+                        <svg viewBox="0 0 24 24" fill="none" style="width: 80px; height: 80px;">
+                            <!-- Person 1 - Left (Dark Gray) -->
+                            <circle cx="6.5" cy="6.5" r="3.2" fill="#3a3a3c"/>
+                            <rect x="5.5" y="9.2" width="2" height="2" fill="#3a3a3c"/>
+                            <path d="M1.5 18 L5 11.2 L8 11.2 L11.5 18" fill="#3a3a3c"/>
+                            <path d="M1.5 18 L5 11.2 L8 11.2 L11.5 18" stroke="#2c2c2e" stroke-width="0.5"/>
+
+                            <!-- Person 2 - Center (Forest Green - Leader) -->
+                            <circle cx="12" cy="5.5" r="3.8" fill="#34c759" stroke="#1c1c1e" stroke-width="0.4"/>
+                            <rect x="10.6" y="8.8" width="2.8" height="2.5" fill="#34c759" stroke="#1c1c1e" stroke-width="0.3"/>
+                            <path d="M6 20 L9.5 11.3 L14.5 11.3 L18 20" fill="#34c759" stroke="#1c1c1e" stroke-width="0.4"/>
+
+                            <!-- Person 3 - Right (Light Gray) -->
+                            <circle cx="17.5" cy="6.5" r="3.2" fill="#636366"/>
+                            <rect x="16.5" y="9.2" width="2" height="2" fill="#636366"/>
+                            <path d="M12.5 18 L16 11.2 L19 11.2 L22.5 18" fill="#636366"/>
+                            <path d="M12.5 18 L16 11.2 L19 11.2 L22.5 18" stroke="#48484a" stroke-width="0.5"/>
+
+                            <!-- Shadow/base -->
+                            <ellipse cx="12" cy="20" rx="11" ry="1.8" fill="#000000" opacity="0.15"/>
+                        </svg>
+                    </div>
                     <h3>Create New Team</h3>
                     <p>Build your perfect lineup with players and formations</p>
                     <button class="create-team-btn" id="createTeamBtn">
