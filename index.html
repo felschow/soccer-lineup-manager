@@ -20,24 +20,24 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SimpleSquads">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23667eea'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310b981'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
 
     <!-- Additional Touch Icons for different devices -->
-    <link rel="apple-touch-icon" sizes="120x120" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><circle cx='60' cy='60' r='55' fill='%23667eea'/><text x='60' y='78' font-size='70' text-anchor='middle' fill='white'>⚽</text></svg>">
-    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><circle cx='90' cy='90' r='80' fill='%23667eea'/><text x='90' y='115' font-size='100' text-anchor='middle' fill='white'>⚽</text></svg>">
+    <link rel="apple-touch-icon" sizes="120x120" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><circle cx='60' cy='60' r='55' fill='%2310b981'/><text x='60' y='78' font-size='70' text-anchor='middle' fill='white'>⚽</text></svg>">
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><circle cx='90' cy='90' r='80' fill='%2310b981'/><text x='90' y='115' font-size='100' text-anchor='middle' fill='white'>⚽</text></svg>">
 
     <!-- Splash Screens for iOS -->
-    <meta name="apple-touch-startup-image" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 375 812'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%23667eea'/><stop offset='100%' stop-color='%23764ba2'/></linearGradient></defs><rect width='375' height='812' fill='url(%23bg)'/><circle cx='187.5' cy='356' r='60' fill='white' opacity='0.1'/><text x='187.5' y='406' font-size='80' text-anchor='middle' fill='white'>⚽</text><text x='187.5' y='450' font-size='24' text-anchor='middle' fill='white' opacity='0.9'>SimpleSquads</text><text x='187.5' y='480' font-size='16' text-anchor='middle' fill='white' opacity='0.7'>Soccer Team Manager</text></svg>">
+    <meta name="apple-touch-startup-image" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 375 812'><defs><linearGradient id='bg' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%231a2e1a'/><stop offset='50%' stop-color='%232d5a3d'/><stop offset='100%' stop-color='%2334c759'/></linearGradient></defs><rect width='375' height='812' fill='url(%23bg)'/><circle cx='187.5' cy='356' r='60' fill='white' opacity='0.1'/><text x='187.5' y='406' font-size='80' text-anchor='middle' fill='white'>⚽</text><text x='187.5' y='450' font-size='24' text-anchor='middle' fill='white' opacity='0.9'>SimpleSquads</text><text x='187.5' y='480' font-size='16' text-anchor='middle' fill='white' opacity='0.7'>Soccer Team Manager</text></svg>">
 
     <!-- Microsoft Tiles -->
-    <meta name="msapplication-TileColor" content="#667eea">
-    <meta name="msapplication-TileImage" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23667eea'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
+    <meta name="msapplication-TileColor" content="#10b981">
+    <meta name="msapplication-TileImage" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310b981'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
 
     <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%23667eea'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2310b981'/><text x='50' y='65' font-size='60' text-anchor='middle' fill='white'>⚽</text></svg>">
 
     <link rel="stylesheet" href="styles.css">
 
@@ -128,7 +128,10 @@
             <div class="tab-content active" id="teamsTab">
                 <section class="tab-section">
                     <div id="teamsList" class="teams-list">
-                        <p class="empty-state">No teams yet. Create your first team!</p>
+                        <div class="empty-state">
+                            <h3 style="margin: 0 0 8px 0; color: #1e293b; font-size: 1.25rem;">Welcome to SimpleSquads!</h3>
+                            <p style="margin: 0; color: #64748b;">Get started by creating your first team below</p>
+                        </div>
                     </div>
                 </section>
             </div>
