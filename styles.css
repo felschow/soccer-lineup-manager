@@ -2707,6 +2707,166 @@ body {
     transform: translateX(0%) !important;
 }
 
+/* 4v4, 7v7 and 9v9 formation specific adjustments - DESKTOP ONLY */
+@media (min-width: 1025px) {
+    /* 4v4 2-2 */
+    .soccer-field[data-team-size="4"][data-formation="2-2"] .field-section.defense {
+        transform: translateX(150%) !important;
+    }
+
+    .soccer-field[data-team-size="4"][data-formation="2-2"] .field-section.forward {
+        transform: translateX(-200%) !important;
+    }
+
+    /* 4v4 1-3 */
+    .soccer-field[data-team-size="4"][data-formation="1-3"] .field-section.defense {
+        transform: translateX(150%) !important;
+    }
+
+    .soccer-field[data-team-size="4"][data-formation="1-3"] .field-section.forward {
+        transform: translateX(-200%) !important;
+    }
+
+    /* 4v4 3-1 */
+    .soccer-field[data-team-size="4"][data-formation="3-1"] .field-section.defense {
+        transform: translateX(150%) !important;
+    }
+
+    .soccer-field[data-team-size="4"][data-formation="3-1"] .field-section.forward {
+        transform: translateX(-200%) !important;
+    }
+
+    /* 7v7 1-2-2-2 */
+    .soccer-field[data-team-size="7"][data-formation="1-2-2-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-2-2-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-2-2-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 7v7 1-3-1-2 */
+    .soccer-field[data-team-size="7"][data-formation="1-3-1-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-3-1-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-3-1-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 7v7 1-1-3-2 */
+    .soccer-field[data-team-size="7"][data-formation="1-1-3-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-1-3-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="7"][data-formation="1-1-3-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 9v9 1-2-4-2 */
+    .soccer-field[data-team-size="9"][data-formation="1-2-4-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-2-4-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-2-4-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 9v9 1-4-2-2 */
+    .soccer-field[data-team-size="9"][data-formation="1-4-2-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-4-2-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-4-2-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 9v9 1-3-3-2 */
+    .soccer-field[data-team-size="9"][data-formation="1-3-3-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-3-3-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="9"][data-formation="1-3-3-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 11v11 1-4-4-2 */
+    .soccer-field[data-team-size="11"][data-formation="1-4-4-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-4-4-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-4-4-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 11v11 1-4-3-3 */
+    .soccer-field[data-team-size="11"][data-formation="1-4-3-3"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-4-3-3"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-4-3-3"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 11v11 1-3-5-2 */
+    .soccer-field[data-team-size="11"][data-formation="1-3-5-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-3-5-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-3-5-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+
+    /* 11v11 1-5-3-2 */
+    .soccer-field[data-team-size="11"][data-formation="1-5-3-2"] .field-section.defense {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-5-3-2"] .field-section.midfield {
+        transform: translateX(-99%) !important;
+    }
+
+    .soccer-field[data-team-size="11"][data-formation="1-5-3-2"] .field-section.forward {
+        transform: translateX(-99%) !important;
+    }
+}
+
 /* Bench positions along the sideline */
 .field-bench-area {
     position: absolute;

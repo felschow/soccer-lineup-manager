@@ -110,8 +110,8 @@ class SoccerApp {
         // Position mappings
         this.positionGroups = {
             'Forward': ['LF', 'CF', 'RF'],
-            'Midfield': ['LM', 'CM', 'CM1', 'CM2', 'CM3', 'RM'],
-            'Defense': ['LB', 'CB', 'CB1', 'CB2', 'CB3', 'RB'],
+            'Midfield': ['LM', 'CM', 'CM1', 'CM2', 'CM3', 'LCM', 'RCM', 'RM'],
+            'Defense': ['LB', 'CB', 'CB1', 'CB2', 'CB3', 'LCB', 'RCB', 'RB'],
             'Goalkeeper': ['GK']
         };
         
@@ -123,20 +123,20 @@ class SoccerApp {
                 '3-1': { name: '3-1', description: 'Defensive', positions: ['LB', 'CB', 'RB', 'CF'] }
             },
             7: {
-                '1-2-2-2': { name: '1-2-2-2', description: 'Balanced', positions: ['GK', 'LB', 'RB', 'CM1', 'CM2', 'LF', 'RF'] },
+                '1-2-2-2': { name: '1-2-2-2', description: 'Balanced', positions: ['GK', 'LB', 'RB', 'LM', 'RM', 'LF', 'RF'] },
                 '1-3-1-2': { name: '1-3-1-2', description: 'Defensive', positions: ['GK', 'LB', 'CB', 'RB', 'CM', 'LF', 'RF'] },
                 '1-1-3-2': { name: '1-1-3-2', description: 'Attacking', positions: ['GK', 'CB', 'LM', 'CM', 'RM', 'LF', 'RF'] }
             },
             9: {
                 '1-3-3-2': { name: '1-3-3-2', description: 'Balanced', positions: ['GK', 'LB', 'CB', 'RB', 'LM', 'CM', 'RM', 'LF', 'RF'] },
-                '1-4-2-2': { name: '1-4-2-2', description: 'Defensive', positions: ['GK', 'LB', 'CB1', 'CB2', 'RB', 'CM1', 'CM2', 'LF', 'RF'] },
-                '1-2-4-2': { name: '1-2-4-2', description: 'Attacking', positions: ['GK', 'LB', 'RB', 'LM', 'CM1', 'CM2', 'RM', 'LF', 'RF'] }
+                '1-4-2-2': { name: '1-4-2-2', description: 'Defensive', positions: ['GK', 'LB', 'LCB', 'RCB', 'RB', 'LCM', 'RCM', 'LF', 'RF'] },
+                '1-2-4-2': { name: '1-2-4-2', description: 'Attacking', positions: ['GK', 'LB', 'RB', 'LM', 'LCM', 'RCM', 'RM', 'LF', 'RF'] }
             },
             11: {
-                '1-4-4-2': { name: '1-4-4-2', description: 'Classic', positions: ['GK', 'LB', 'CB1', 'CB2', 'RB', 'LM', 'CM1', 'CM2', 'RM', 'LF', 'RF'] },
-                '1-4-3-3': { name: '1-4-3-3', description: 'Attacking', positions: ['GK', 'LB', 'CB1', 'CB2', 'RB', 'CM1', 'CM2', 'CM3', 'LF', 'CF', 'RF'] },
-                '1-3-5-2': { name: '1-3-5-2', description: 'Midfield', positions: ['GK', 'LB', 'CB', 'RB', 'LM', 'CM1', 'CM2', 'CM3', 'RM', 'LF', 'RF'] },
-                '1-5-3-2': { name: '1-5-3-2', description: 'Defensive', positions: ['GK', 'LB', 'CB1', 'CB2', 'CB3', 'RB', 'CM1', 'CM2', 'CM3', 'LF', 'RF'] }
+                '1-4-4-2': { name: '1-4-4-2', description: 'Classic', positions: ['GK', 'LB', 'LCB', 'RCB', 'RB', 'LM', 'LCM', 'RCM', 'RM', 'LF', 'RF'] },
+                '1-4-3-3': { name: '1-4-3-3', description: 'Attacking', positions: ['GK', 'LB', 'LCB', 'RCB', 'RB', 'LM', 'CM', 'RM', 'LF', 'CF', 'RF'] },
+                '1-3-5-2': { name: '1-3-5-2', description: 'Midfield', positions: ['GK', 'LB', 'CB', 'RB', 'LM', 'LCM', 'CM', 'RCM', 'RM', 'LF', 'RF'] },
+                '1-5-3-2': { name: '1-5-3-2', description: 'Defensive', positions: ['GK', 'LB', 'LCB', 'CB', 'RCB', 'RB', 'LM', 'CM', 'RM', 'LF', 'RF'] }
             }
         };
         
@@ -2838,13 +2838,17 @@ class SoccerApp {
             fieldContainer.innerHTML = this.getDefaultFieldHTML() + this.getBenchPositionsHTML();
             return;
         }
-        
+
         const formation = this.formations[this.currentTeam.teamSize][this.currentTeam.formation];
         if (!formation) {
             fieldContainer.innerHTML = this.getDefaultFieldHTML() + this.getBenchPositionsHTML();
             return;
         }
-        
+
+        // Set data attributes for CSS targeting
+        fieldContainer.setAttribute('data-team-size', this.currentTeam.teamSize);
+        fieldContainer.setAttribute('data-formation', this.currentTeam.formation);
+
         // Create field sections based on formation
         fieldContainer.innerHTML = this.createFormationHTML(formation) + this.getBenchPositionsHTML();
     }
@@ -2957,9 +2961,9 @@ class SoccerApp {
         positions.forEach(position => {
             if (position === 'GK') {
                 sections.goalkeeper.push(position);
-            } else if (['LB', 'CB', 'CB1', 'CB2', 'CB3', 'RB'].includes(position)) {
+            } else if (['LB', 'CB', 'CB1', 'CB2', 'CB3', 'LCB', 'RCB', 'RB'].includes(position)) {
                 sections.defense.push(position);
-            } else if (['LM', 'CM', 'CM1', 'CM2', 'CM3', 'RM'].includes(position)) {
+            } else if (['LM', 'CM', 'CM1', 'CM2', 'CM3', 'LCM', 'RCM', 'RM'].includes(position)) {
                 sections.midfield.push(position);
             } else if (['LF', 'CF', 'RF'].includes(position)) {
                 sections.forward.push(position);
