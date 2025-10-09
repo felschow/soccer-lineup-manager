@@ -1423,6 +1423,16 @@ class SoccerApp {
         const clearDataBtn = document.getElementById('clearDataBtn');
         if (clearDataBtn) clearDataBtn.addEventListener('click', () => this.clearAllData());
 
+        // Account Settings
+        const accountSettingsBtn = document.getElementById('accountSettingsBtn');
+        if (accountSettingsBtn) accountSettingsBtn.addEventListener('click', () => this.openAccountSettings());
+        const updateProfileBtn = document.getElementById('updateProfileBtn');
+        if (updateProfileBtn) updateProfileBtn.addEventListener('click', () => this.updateProfile());
+        const changePasswordBtn = document.getElementById('changePasswordBtn');
+        if (changePasswordBtn) changePasswordBtn.addEventListener('click', () => this.changePassword());
+        const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+        if (deleteAccountBtn) deleteAccountBtn.addEventListener('click', () => this.deleteAccount());
+
         // History functionality
         const backToCurrentBtn = document.getElementById('backToCurrentBtn');
         if (backToCurrentBtn) backToCurrentBtn.addEventListener('click', () => this.backToCurrentGame());
@@ -1955,15 +1965,15 @@ class SoccerApp {
 
             modalContent.innerHTML = `
                 <div class="modal-header">
-                    <h2>Unsaved Changes</h2>
+                    <h3>Unsaved Changes</h3>
                 </div>
-                <div class="modal-body">
-                    <p style="margin-bottom: 20px; color: #4B5563; line-height: 1.6;">
+                <div class="modal-body" style="padding: 32px 24px;">
+                    <p style="margin-bottom: 28px; color: var(--space-gray-6); line-height: 1.6; font-size: 0.9375rem;">
                         You have unsaved changes to this team. If you leave now, your changes will be lost.
                     </p>
                     <div style="display: flex; gap: 12px; justify-content: flex-end;">
                         <button class="btn btn-secondary" id="unsavedStayBtn">Stay and Save</button>
-                        <button class="btn" id="unsavedLeaveBtn" style="background: #EF4444; color: white;">Leave Without Saving</button>
+                        <button class="btn btn-danger" id="unsavedLeaveBtn">Leave Without Saving</button>
                     </div>
                 </div>
             `;
@@ -4870,6 +4880,176 @@ class SoccerApp {
             this.renderTeams();
 
             alert('All data has been cleared.');
+        }
+    }
+
+    // ===== ACCOUNT SETTINGS =====
+    openAccountSettings() {
+        const modal = document.getElementById('accountSettingsModal');
+        const user = firebase.auth().currentUser;
+
+        if (!user) {
+            alert('You must be logged in to access account settings.');
+            return;
+        }
+
+        // Populate user information
+        document.getElementById('settingsEmail').value = user.email || '';
+        document.getElementById('settingsDisplayName').value = user.displayName || '';
+
+        // Clear password fields
+        document.getElementById('settingsNewPassword').value = '';
+        document.getElementById('settingsConfirmPassword').value = '';
+
+        // Close user menu
+        const userMenu = document.getElementById('userMenu');
+        if (userMenu) userMenu.style.display = 'none';
+
+        // Show modal
+        modal.style.display = 'flex';
+    }
+
+    async updateProfile() {
+        const user = firebase.auth().currentUser;
+        const displayName = document.getElementById('settingsDisplayName').value.trim();
+
+        if (!user) {
+            alert('You must be logged in to update your profile.');
+            return;
+        }
+
+        if (!displayName) {
+            alert('Please enter a display name.');
+            return;
+        }
+
+        try {
+            await user.updateProfile({
+                displayName: displayName
+            });
+
+            // Update UI
+            const userDisplayName = document.getElementById('userDisplayName');
+            const userInitials = document.getElementById('userInitials');
+            if (userDisplayName) userDisplayName.textContent = displayName;
+            if (userInitials) {
+                const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                userInitials.textContent = initials;
+            }
+
+            alert('Profile updated successfully!');
+        } catch (error) {
+            console.error('Error updating profile:', error);
+            alert('Error updating profile: ' + error.message);
+        }
+    }
+
+    async changePassword() {
+        const user = firebase.auth().currentUser;
+        const newPassword = document.getElementById('settingsNewPassword').value;
+        const confirmPassword = document.getElementById('settingsConfirmPassword').value;
+
+        if (!user) {
+            alert('You must be logged in to change your password.');
+            return;
+        }
+
+        if (!newPassword || !confirmPassword) {
+            alert('Please enter and confirm your new password.');
+            return;
+        }
+
+        if (newPassword.length < 6) {
+            alert('Password must be at least 6 characters long.');
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            alert('Passwords do not match.');
+            return;
+        }
+
+        try {
+            await user.updatePassword(newPassword);
+
+            // Clear password fields
+            document.getElementById('settingsNewPassword').value = '';
+            document.getElementById('settingsConfirmPassword').value = '';
+
+            alert('Password changed successfully!');
+        } catch (error) {
+            console.error('Error changing password:', error);
+            if (error.code === 'auth/requires-recent-login') {
+                alert('For security reasons, please sign out and sign back in before changing your password.');
+            } else {
+                alert('Error changing password: ' + error.message);
+            }
+        }
+    }
+
+    async deleteAccount() {
+        const user = firebase.auth().currentUser;
+
+        if (!user) {
+            alert('You must be logged in to delete your account.');
+            return;
+        }
+
+        const confirmMessage = 'Are you sure you want to delete your account?\n\n' +
+            'This will permanently delete:\n' +
+            '- Your account\n' +
+            '- All your teams\n' +
+            '- All your game data\n' +
+            '- All your history\n\n' +
+            'This action CANNOT be undone.\n\n' +
+            'Type "DELETE" to confirm:';
+
+        const confirmation = prompt(confirmMessage);
+
+        if (confirmation !== 'DELETE') {
+            if (confirmation !== null) {
+                alert('Account deletion cancelled. You must type "DELETE" exactly to confirm.');
+            }
+            return;
+        }
+
+        try {
+            // Delete user data from Firestore
+            const userId = user.uid;
+            const db = firebase.firestore();
+
+            // Delete all teams
+            const teamsSnapshot = await db.collection('teams').where('userId', '==', userId).get();
+            const deletePromises = [];
+            teamsSnapshot.forEach(doc => {
+                deletePromises.push(doc.ref.delete());
+            });
+
+            // Delete all games
+            const gamesSnapshot = await db.collection('games').where('userId', '==', userId).get();
+            gamesSnapshot.forEach(doc => {
+                deletePromises.push(doc.ref.delete());
+            });
+
+            await Promise.all(deletePromises);
+
+            // Clear local storage
+            localStorage.clear();
+
+            // Delete user account
+            await user.delete();
+
+            alert('Your account has been permanently deleted.');
+
+            // Reload page to show login screen
+            window.location.reload();
+        } catch (error) {
+            console.error('Error deleting account:', error);
+            if (error.code === 'auth/requires-recent-login') {
+                alert('For security reasons, please sign out and sign back in before deleting your account.');
+            } else {
+                alert('Error deleting account: ' + error.message);
+            }
         }
     }
 }

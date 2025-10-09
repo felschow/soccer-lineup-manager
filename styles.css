@@ -3552,14 +3552,56 @@ body {
 }
 
 @keyframes modalSlideIn {
-    from { 
-        opacity: 0; 
+    from {
+        opacity: 0;
         transform: translateY(-50px) scale(0.95);
     }
-    to { 
-        opacity: 1; 
+    to {
+        opacity: 1;
         transform: translateY(0) scale(1);
     }
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.settings-section {
+    margin-bottom: 32px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--space-gray-3);
+}
+
+.settings-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.settings-section h4 {
+    color: var(--premium-white);
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0 0 16px 0;
+}
+
+.settings-section .form-group {
+    margin-bottom: 16px;
+}
+
+.settings-section .btn {
+    margin-top: 8px;
+}
+
+.settings-danger {
+    background: rgba(239, 68, 68, 0.05);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.settings-danger h4 {
+    color: #ef4444;
 }
 
 .modal-header {
