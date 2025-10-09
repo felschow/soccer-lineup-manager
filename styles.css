@@ -1670,10 +1670,25 @@ body {
     padding: 96px 0 calc(100px + env(safe-area-inset-bottom)) 0; /* Top padding for floating header, bottom for nav + safe area */
     box-sizing: border-box;
     background: transparent;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .tab-content.active {
     display: block;
+    animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .tab-section {
@@ -1769,7 +1784,7 @@ body {
     border-radius: var(--radius-2xl);
     padding: var(--space-4);
     cursor: pointer;
-    transition: all var(--transition-smooth);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: var(--neumorphic-shadow);
     backdrop-filter: none;
     position: relative;
@@ -1795,6 +1810,11 @@ body {
 
 .team-card:hover::before {
     opacity: 1;
+}
+
+.team-card:hover .team-logo {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* Apple-inspired selected team indicator */
@@ -1849,9 +1869,10 @@ body {
 .team-card h3 {
     color: var(--premium-white);
     margin-bottom: var(--space-2);
-    font-size: var(--font-size-xl);
-    font-weight: 600;
+    font-size: 1.375rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1.3;
 }
 
 .team-card p {
@@ -1859,6 +1880,7 @@ body {
     font-size: var(--font-size-sm);
     margin-bottom: var(--space-4);
     letter-spacing: -0.01em;
+    line-height: 1.5;
 }
 
 .team-card .team-actions {
@@ -1877,17 +1899,19 @@ body {
 .team-header {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: 14px;
+    margin-bottom: 14px;
 }
 
 .team-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
     object-fit: cover;
     flex-shrink: 0;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--space-gray-3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: all var(--transition-smooth);
 }
 
 .team-title {
@@ -1899,9 +1923,11 @@ body {
 }
 
 .team-info {
-    color: #64748b;
-    font-size: 0.85rem;
+    color: var(--space-gray-6);
+    font-size: 0.875rem;
     margin: 0;
+    line-height: 1.5;
+    font-weight: 500;
 }
 
 /* Logo Upload Styles */
@@ -3671,6 +3697,115 @@ body {
 .form-group textarea {
     resize: vertical;
     font-family: inherit;
+}
+
+/* Form Validation Styles */
+.form-group.has-error input,
+.form-group.has-error textarea,
+.form-group.has-error select {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.form-group.has-error input:focus,
+.form-group.has-error textarea:focus,
+.form-group.has-error select:focus {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1), inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.form-group.has-success input,
+.form-group.has-success textarea,
+.form-group.has-success select {
+    border-color: #10b981;
+    background: #f0fdf4;
+}
+
+.form-group.has-success input:focus,
+.form-group.has-success textarea:focus,
+.form-group.has-success select:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1), inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.error-message {
+    display: block;
+    color: #ef4444;
+    font-size: 0.8125rem;
+    margin-top: 6px;
+    font-weight: 500;
+    animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.input-feedback {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 0.8125rem;
+}
+
+.char-count {
+    color: var(--space-gray-6);
+    font-weight: 500;
+}
+
+.char-count.warning {
+    color: #f59e0b;
+}
+
+.char-count.danger {
+    color: #ef4444;
+}
+
+.validation-icon {
+    color: #10b981;
+    font-size: 1rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.form-group.has-success .validation-icon {
+    opacity: 1;
+}
+
+/* Position for validation icon inside input */
+.form-group.has-validation {
+    position: relative;
+}
+
+.form-group.has-validation .validation-icon-inline {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-top: 10px; /* Account for label */
+    color: #10b981;
+    font-size: 1.1rem;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.form-group.has-validation.has-success .validation-icon-inline {
+    opacity: 1;
+}
+
+.form-group.has-validation.has-error .validation-icon-inline {
+    color: #ef4444;
+    opacity: 1;
 }
 
 /* Absent Players Section */
@@ -6641,7 +6776,7 @@ body {
 .accordion-toggle {
     font-size: 1.2rem;
     color: #64748b;
-    transition: transform 0.2s ease;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .accordion-header.active .accordion-toggle {
@@ -6652,12 +6787,16 @@ body {
     padding: 0;
     max-height: 0;
     overflow: hidden;
-    transition: max-height 0.3s ease, padding 0.3s ease;
+    opacity: 0;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease;
 }
 
 .accordion-content.expanded {
     padding: 16px;
     max-height: 1000px; /* Large enough to accommodate content */
+    opacity: 1;
 }
 
 .period-lineup {
@@ -6839,7 +6978,7 @@ body {
     border-radius: 12px;
     padding: 0;
     overflow: hidden;
-    transition: all var(--transition-smooth);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
     box-shadow: var(--neumorphic-shadow);
     backdrop-filter: none;
@@ -6862,7 +7001,7 @@ body {
 .game-card:hover {
     border-color: var(--electric-blue-alpha-30);
     box-shadow: var(--neumorphic-shadow), 0 0 20px var(--electric-blue-alpha-20);
-    transform: translateY(-2px);
+    transform: translateY(-4px) scale(1.01);
 }
 
 .game-card:hover::before {
@@ -6886,10 +7025,11 @@ body {
 
 .game-title {
     margin: 0 0 4px 0;
-    font-size: 1.1rem;
+    font-size: 1.125rem;
     font-weight: 700;
     color: var(--premium-white) !important;
     line-height: 1.3;
+    letter-spacing: -0.01em;
 }
 
 .game-card a .game-title {
@@ -6898,9 +7038,10 @@ body {
 
 .game-subtitle {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     color: var(--space-gray-6);
     font-weight: 500;
+    line-height: 1.4;
 }
 
 .game-date-primary {

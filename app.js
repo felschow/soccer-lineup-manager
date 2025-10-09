@@ -4874,6 +4874,66 @@ class SoccerApp {
     }
 }
 
+// ===== FORM VALIDATION SETUP =====
+function setupTeamNameValidation() {
+    const teamNameInput = document.getElementById('teamName');
+    const charCountEl = document.querySelector('.char-count');
+    const errorMessageEl = document.querySelector('.error-message');
+    const formGroupEl = teamNameInput?.closest('.form-group');
+
+    if (!teamNameInput || !charCountEl || !formGroupEl) return;
+
+    // Real-time validation on input
+    teamNameInput.addEventListener('input', (e) => {
+        const value = e.target.value;
+        const length = value.length;
+        const maxLength = 50;
+
+        // Update character count
+        charCountEl.textContent = `${length}/${maxLength}`;
+
+        // Update char count styling based on length
+        charCountEl.classList.remove('warning', 'danger');
+        if (length >= maxLength) {
+            charCountEl.classList.add('danger');
+        } else if (length >= maxLength * 0.8) {
+            charCountEl.classList.add('warning');
+        }
+
+        // Validate input
+        formGroupEl.classList.remove('has-error', 'has-success');
+        if (errorMessageEl) errorMessageEl.style.display = 'none';
+
+        if (value.trim().length === 0) {
+            // Empty - no validation state
+            formGroupEl.classList.remove('has-success');
+        } else if (value.trim().length < 2) {
+            // Too short
+            formGroupEl.classList.add('has-error');
+            if (errorMessageEl) {
+                errorMessageEl.textContent = 'Team name must be at least 2 characters';
+                errorMessageEl.style.display = 'block';
+            }
+        } else {
+            // Valid
+            formGroupEl.classList.add('has-success');
+        }
+    });
+
+    // Validate on blur
+    teamNameInput.addEventListener('blur', (e) => {
+        const value = e.target.value;
+        if (value.trim().length > 0 && value.trim().length < 2) {
+            formGroupEl.classList.add('has-error');
+            formGroupEl.classList.remove('has-success');
+            if (errorMessageEl) {
+                errorMessageEl.textContent = 'Team name must be at least 2 characters';
+                errorMessageEl.style.display = 'block';
+            }
+        }
+    });
+}
+
 // ===== INITIALIZE APP =====
 let app;
 document.addEventListener('DOMContentLoaded', async () => {
@@ -4882,6 +4942,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.app = app;
     // Initialize the app asynchronously
     await app.init();
+
+    // Setup form validation
+    setupTeamNameValidation();
 });
 
 // ===== LOGO UPLOAD FUNCTIONALITY =====
