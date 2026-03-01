@@ -32,11 +32,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Firebase SDK is initialized and can read/write a test document to Firestore
   3. Design tokens exist for colors (high contrast), spacing, and typography with a minimum 60pt component size for action buttons
   4. TypeScript compiles with strict mode, ESLint and Prettier are configured
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 01-01: Expo project scaffold with TypeScript, navigation, and dev tooling
-- [ ] 01-02: Firebase SDK integration and design system tokens
+- [ ] 01-01-PLAN.md — Expo project scaffold with TypeScript, navigation, and dev tooling
+- [ ] 01-02-PLAN.md — Firebase SDK integration and design system tokens
 
 ### Phase 2: Authentication
 **Goal**: Users can securely create accounts, sign in with multiple providers, and stay signed in across app restarts
@@ -148,7 +148,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
