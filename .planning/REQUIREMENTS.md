@@ -1,7 +1,7 @@
 # Requirements: SimpleSquad
 
 **Defined:** 2026-02-28
-**Core Value:** A game-day app that adapts to reality — pre-plan your lineup, then handle late arrivals, injuries, and substitutions in real-time while ensuring every player hits their 50% minimum play time.
+**Core Value:** A game-day app that adapts to reality -- pre-plan your lineup, then handle late arrivals, injuries, and substitutions in real-time while ensuring every player hits their 50% minimum play time.
 
 ## Stack Decision
 
@@ -111,7 +111,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Parent communication portal | Massive scope creep. Use GroupMe/email for team communication. |
 | Practice planning | Different use case entirely. Game-day only tool. |
 | Multi-coach real-time editing | Single owner per team for v1. Too complex for sync. |
-| Fully automated rotations | Suggest only — coach always confirms. Human in the loop. |
+| Fully automated rotations | Suggest only -- coach always confirms. Human in the loop. |
 | Gamification/badges for players | Not appropriate for youth sports context. Creates comparison pressure. |
 | Video recording integration | Privacy concerns (recording other people's kids), storage costs. |
 | Referee/score tracking | Stay neutral. Focus on internal team management, not game outcomes. |
@@ -124,50 +124,50 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | TBD | Pending |
-| AUTH-02 | TBD | Pending |
-| AUTH-03 | TBD | Pending |
-| AUTH-04 | TBD | Pending |
-| AUTH-05 | TBD | Pending |
-| AUTH-06 | TBD | Pending |
-| TEAM-01 | TBD | Pending |
-| TEAM-02 | TBD | Pending |
-| TEAM-03 | TBD | Pending |
-| TEAM-04 | TBD | Pending |
-| TEAM-05 | TBD | Pending |
-| TEAM-06 | TBD | Pending |
-| TEAM-07 | TBD | Pending |
-| TEAM-08 | TBD | Pending |
-| PREG-01 | TBD | Pending |
-| PREG-02 | TBD | Pending |
-| PREG-03 | TBD | Pending |
-| PREG-04 | TBD | Pending |
-| PREG-05 | TBD | Pending |
-| GAME-01 | TBD | Pending |
-| GAME-02 | TBD | Pending |
-| GAME-03 | TBD | Pending |
-| GAME-04 | TBD | Pending |
-| GAME-05 | TBD | Pending |
-| GAME-06 | TBD | Pending |
-| GAME-07 | TBD | Pending |
-| GAME-08 | TBD | Pending |
-| GAME-09 | TBD | Pending |
-| HIST-01 | TBD | Pending |
-| HIST-02 | TBD | Pending |
-| HIST-03 | TBD | Pending |
-| HIST-04 | TBD | Pending |
-| TECH-01 | TBD | Pending |
-| TECH-02 | TBD | Pending |
-| TECH-03 | TBD | Pending |
-| TECH-04 | TBD | Pending |
-| TECH-05 | TBD | Pending |
-| TECH-06 | TBD | Pending |
+| AUTH-01 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| AUTH-05 | Phase 2 | Pending |
+| AUTH-06 | Phase 2 | Pending |
+| TEAM-01 | Phase 3 | Pending |
+| TEAM-02 | Phase 3 | Pending |
+| TEAM-03 | Phase 3 | Pending |
+| TEAM-04 | Phase 3 | Pending |
+| TEAM-05 | Phase 3 | Pending |
+| TEAM-06 | Phase 3 | Pending |
+| TEAM-07 | Phase 3 | Pending |
+| TEAM-08 | Phase 3 | Pending |
+| PREG-01 | Phase 4 | Pending |
+| PREG-02 | Phase 4 | Pending |
+| PREG-03 | Phase 4 | Pending |
+| PREG-04 | Phase 4 | Pending |
+| PREG-05 | Phase 4 | Pending |
+| GAME-01 | Phase 5 | Pending |
+| GAME-02 | Phase 5 | Pending |
+| GAME-03 | Phase 5 | Pending |
+| GAME-04 | Phase 5 | Pending |
+| GAME-05 | Phase 6 | Pending |
+| GAME-06 | Phase 6 | Pending |
+| GAME-07 | Phase 6 | Pending |
+| GAME-08 | Phase 6 | Pending |
+| GAME-09 | Phase 5 | Pending |
+| HIST-01 | Phase 7 | Pending |
+| HIST-02 | Phase 7 | Pending |
+| HIST-03 | Phase 7 | Pending |
+| HIST-04 | Phase 7 | Pending |
+| TECH-01 | Phase 8 | Pending |
+| TECH-02 | Phase 8 | Pending |
+| TECH-03 | Phase 8 | Pending |
+| TECH-04 | Phase 8 | Pending |
+| TECH-05 | Phase 8 | Pending |
+| TECH-06 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 38 total
-- Mapped to phases: 0
-- Unmapped: 38 (will be mapped during roadmap creation)
+- Mapped to phases: 38
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-28*
-*Last updated: 2026-02-28 after initial definition*
+*Last updated: 2026-02-28 after roadmap creation*
