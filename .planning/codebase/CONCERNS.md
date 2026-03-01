@@ -1,286 +1,307 @@
 # Codebase Concerns
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-28
 
 ## Tech Debt
 
-**Monolithic app.js File:**
-- Issue: Single 5,365-line JavaScript file contains all app logic, making maintenance and testing difficult
+**Monolithic App File:**
+- Issue: `app.js` contains 5,365 lines in a single class. All core application logic, UI rendering, event handling, state management, and data persistence are tightly coupled.
 - Files: `app.js`
-- Impact: Difficult to locate bugs, impossible to unit test individual features, code reusability is hindered
-- Fix approach: Refactor into separate modules for authentication, team management, game logic, UI rendering, and timer functionality. Consider using ES6 module imports or a bundler.
+- Impact: Difficult to test, maintain, and debug. Single responsibility principle violated. Hard to reuse functionality. Performance issues from massive context switching.
+- Fix approach: Split into multiple focused classes: GameManager, LineupManager, UIRenderer, EventManager, DataManager, AuthManager. Create separate files for each concern.
 
-**Console Override for Browser Extension Suppression:**
-- Issue: Original console methods are overridden at app startup to filter extension-related errors
-- Files: `app.js` (lines 30-72)
-- Impact: All console errors are suppressed before reaching handlers; legitimate errors may be hidden; debugging is obstructed
-- Fix approach: Instead of overriding console globally, implement targeted error handlers that suppress only specific known extension errors at the source. Use error boundaries for extension-related failures.
+**Firebase Service Initialization Race Conditions:**
+- Issue: Multiple retry loops checking Firebase availability with hardcoded timeouts (100-200ms intervals). No max retry count, can loop indefinitely.
+- Files: `firebase-service.js` (lines 17-30), `app.js` (lines 202-227)
+- Impact: Silent initialization failures. App hangs or becomes unresponsive during slow network conditions. Auth state inconsistencies.
+- Fix approach: Implement exponential backoff with maximum retry attempts. Use Promise-based initialization. Add explicit failure handling after timeout threshold.
 
-**Unused/Broken Methods:**
-- Issue: `updateHeaderForTab()` method kept for compatibility but performs no actions
-- Files: `app.js` (lines 1191-1194)
-- Impact: Code cruft that confuses maintainers about intent and function
-- Fix approach: Remove dead code or document why it's kept (if backward compatibility is truly needed).
+**Console Output Suppression is Too Aggressive:**
+- Issue: Lines 4-72 in `app.js` override all console methods to suppress extension errors. Legitimate application errors are silently hidden.
+- Files: `app.js` (lines 4-72)
+- Impact: Bugs and errors go unnoticed in production. Makes debugging impossible. Error patterns are lost.
+- Fix approach: Use try-catch in specific locations instead of global suppression. Implement selective error filtering only for known extension patterns. Keep errors in logs for analysis.
 
-**Memory Leaks in Event Listeners:**
-- Issue: 93 `addEventListener` calls throughout app.js with zero corresponding `removeEventListener` calls
-- Files: `app.js` (touch handlers at lines 4581-4893, scroll handlers at lines 4844-4950)
-- Impact: Event listeners accumulate in memory as users navigate between tabs; memory usage grows over time, performance degrades
-- Fix approach: Implement cleanup methods that are called when switching views/tabs. Create a listener manager class to track and remove listeners systematically.
+**Authentication State Recovery is Fragile:**
+- Issue: Multiple setTimeout calls (100ms, 500ms, 1000ms, 200ms, 700ms, 1500ms) attempting to recover auth state on orientation/visibility changes. No guarantee they fire in order or that recovery succeeds.
+- Files: `app.js` (lines 308-320)
+- Impact: Auth state may be inconsistent across visibility changes. User could see login screen when already authenticated. Substitution data could be lost.
+- Fix approach: Use proper Promise-based async/await. Store auth state in persistent state management. Subscribe to Firebase auth state changes instead of polling.
 
-**Unmanaged Timer Intervals:**
-- Issue: `setInterval` for game timer (line 3829) may not be properly cleared if user navigates away
-- Files: `app.js` (lines 3829-3844)
-- Impact: Timer continues running in background, consumes CPU, updates DOM unnecessarily
-- Fix approach: Ensure intervals are cleared in tab-switching logic and when switching away from game view. Consider using `requestAnimationFrame` for smoother updates with automatic cleanup.
+**Disabled Security Hardening in Production:**
+- Issue: Line 210 in `security-utils.js` has production hardening disabled (`if (false && ...)`). Comment says "temporarily disabled" but no ticket or timeline for re-enabling.
+- Files: `security-utils.js` (line 210)
+- Impact: Rate limiting, input validation enforcement, and CSRF protection not active. Vulnerable to attack vectors in production.
+- Fix approach: Enable security hardening immediately. Add feature flag to gradually roll out if issues arise. Add monitoring to catch validation failures.
 
-**Multiple setTimeout Retry Loops:**
-- Issue: Firebase initialization uses repeated setTimeout calls (lines 207-225, 308-320) that don't have max retry limits
-- Files: `app.js`, `firebase-service.js` (lines 17-29)
-- Impact: If Firebase never loads, retry loops continue indefinitely, wasting resources
-- Fix approach: Implement exponential backoff with maximum retry attempts. After max retries, show user-friendly error and fallback to offline mode.
+**Memory Leaks from Event Listeners:**
+- Issue: Event listeners added throughout app (50+ addEventListener calls) are never removed. No cleanup on view changes or page unload.
+- Files: `app.js` (lines 230, 245, 287, 305, 315, 414, 418, etc.)
+- Impact: Memory grows with time. Each view switch adds more listeners. Long sessions will slow down. Mobile devices hit memory limits faster.
+- Fix approach: Implement cleanup functions for each view. Track listeners in a registry. Remove listeners on view change. Use event delegation instead of individual listeners.
+
+**Service Worker Offline Functions Are Stubs:**
+- Issue: Lines 159-188 in `sw.js` define sync functions that are never implemented. `getOfflineData()` always returns empty array. IndexedDB integration missing.
+- Files: `sw.js` (lines 159-188)
+- Impact: Offline data sync doesn't work. No background sync capability. Offline changes are lost when app closes.
+- Fix approach: Implement actual IndexedDB operations. Test background sync on real devices. Create proper data persistence layer.
+
+**Hardcoded Firebase Credentials in Config:**
+- Issue: Firebase API keys and project ID are hardcoded in `config.js` (lines 30-37). Not a secret but violates separation of concerns.
+- Files: `config.js` (lines 28-56)
+- Impact: Credentials visible in source code. Can't easily deploy to multiple Firebase projects. Makes forking/contributing harder.
+- Fix approach: Move to environment variables or build-time injection. Keep separate config files for dev/staging/production.
+
+**No Type Safety or Validation:**
+- Issue: Entire codebase is plain JavaScript with no TypeScript. Input validation in `security-utils.js` uses loose regex patterns. No runtime type checking.
+- Files: All JavaScript files
+- Impact: Silent type coercion bugs. Invalid data structures not caught until runtime. Refactoring is risky. IDE support is minimal.
+- Fix approach: Migrate to TypeScript incrementally. Add JSDoc type annotations as interim solution. Implement schema validation library.
 
 ## Known Bugs
 
-**Authentication State Recovery Logic Fragile:**
-- Symptoms: Auth state recovery code with multiple console logs suggesting previous debugging issues (lines 337-360)
-- Files: `app.js` (lines 337-360), `firebase-service.js` (lines 339-352)
-- Trigger: Rapid visibility changes, tab switching, or app backgrounding
-- Workaround: Currently relies on multiple setTimeout calls at 100ms, 500ms, 1000ms intervals to check state recovery
-- Detail: The use of hardcoded delays suggests timing-related race conditions were encountered; this is fragile and browser/device-dependent
+**Auth State Lockout:**
+- Symptoms: User sees login page despite being authenticated. Cannot proceed without refreshing page.
+- Files: `app.js` (lines 189, 337-360)
+- Trigger: Rapid visibility changes, orientation changes, or slow Firebase initialization
+- Workaround: User must manually refresh page. Auth state will be recovered on next page load.
+- Root cause: Race condition between auth state listener and visibility change events. `authStateLockedIn` flag prevents recovery in some scenarios.
 
-**Login/Logout Form Not Cleaned Up After Auth:**
-- Symptoms: Email signin/signup forms remain in DOM with listeners attached even after authentication
-- Files: `app.js` (lines 538-561)
-- Trigger: After user signs in via email, form listeners may still fire and cause state confusion
-- Detail: Forms are hidden but listeners are never removed, can cause unexpected behavior if user interacts with hidden elements
+**Timer Does Not Pause on Navigation:**
+- Symptoms: Game timer continues running when user switches to other sections (Teams, History). Timer state diverges from UI.
+- Files: `app.js` (lines 3829-3855)
+- Trigger: User clicks team section while timer is running
+- Workaround: Must manually stop timer before navigating
+- Root cause: Timer interval not cleared when changing views. No lifecycle hooks for view transitions.
 
-**Data Not Synced Before Page Close:**
-- Symptoms: `saveData()` is not called before unload events
-- Files: `app.js` (lines 1255-1287)
-- Trigger: User closes tab/browser during active game without saving manually
-- Workaround: Firebase auto-saves on write, but localStorage changes may be lost
-- Detail: No beforeunload handler to prompt user to save pending changes
+**Drag and Drop Events Not Cleaned Up:**
+- Symptoms: Drag targets remain highlighted. Multiple dragstart listeners accumulate on document.
+- Files: `app.js` (lines 1517-1560)
+- Trigger: Navigate away from field view while dragging player
+- Workaround: Refresh page or complete drag operation
+- Root cause: Document-level event listeners never removed. Multiple listeners added on each field render.
+
+**Bench Players Count Calculation Inaccurate:**
+- Symptoms: "Sitting count" on bench players shows wrong numbers, doesn't account for all substitutions.
+- Files: `app.js` (lines 2812, calculatePlayerSittingCount method)
+- Trigger: Create lineup with multiple periods, then view bench
+- Workaround: Manually track sitting periods
+- Root cause: Calculation logic only counts explicit bench entries, not actual game time.
+
+**localStorage Overflow Not Handled:**
+- Symptoms: App fails silently when localStorage quota exceeded (especially with error logging). No user notification.
+- Files: `security-utils.js` (lines 150-158), `error-handler.js` (lines 109-120)
+- Trigger: Store large amount of game data or error logs on device with limited storage
+- Workaround: Manually clear browser data
+- Root cause: No quota check before saving. No graceful degradation.
 
 ## Security Considerations
 
-**Hardcoded Firebase Credentials in Client Code:**
-- Risk: Firebase API key and project ID are embedded in source code and visible in network requests
-- Files: `config.js` (lines 26-56)
-- Current mitigation: Credentials are public Firebase keys (not private), but still exposed
-- Recommendations:
-  - Use Firebase Security Rules strictly (currently in `firestore.rules`)
-  - Implement additional authentication layers if handling sensitive data
-  - Consider rotating Firebase project if credentials were ever committed with sensitive data
-
-**Simple Base64 "Encryption" for Local Storage:**
-- Risk: `btoa()/atob()` provides only obfuscation, not real cryptography
+**Simple Encryption is Not Cryptographically Secure:**
+- Risk: `simpleEncrypt/simpleDecrypt` in `security-utils.js` use base64 encoding only. Data is not actually encrypted, just encoded.
 - Files: `security-utils.js` (lines 174-181)
-- Current mitigation: Only used for app state, not credentials
-- Recommendations:
-  - Replace with proper encryption if storing sensitive user data
-  - Document that this is obfuscation only, not security
-  - Store authentication tokens in sessionStorage or httpOnly cookies instead
+- Current mitigation: Used only for non-critical localStorage data
+- Recommendations: Replace with proper encryption if storing sensitive data. Document that this is obfuscation only. Use crypto API if true security needed.
 
-**Production Security Hardening Disabled:**
-- Risk: Security features intentionally disabled for development (line 210)
-- Files: `security-utils.js` (lines 208-212)
-- Current mitigation: Check is `if (false && ...)` so currently never executes
-- Recommendations: Re-enable in production build. Implement build-time configuration to enable/disable security features.
+**CSRF Token Generation Not Used:**
+- Risk: `generateCSRFToken()` method exists but is never called or validated. No CSRF protection in place.
+- Files: `security-utils.js` (lines 138-147)
+- Current mitigation: Firebase handles auth, but custom endpoints could be vulnerable
+- Recommendations: Implement CSRF token flow for any custom API endpoints. Add validation on server side.
 
-**No Content Security Policy (CSP) Headers:**
-- Risk: App vulnerable to XSS and injection attacks if user-supplied data is rendered without proper escaping
-- Files: `app.js` (93 innerHTML assignments found)
-- Current mitigation: `security-utils.js` has basic sanitization, but not all innerHTML assignments use it
-- Recommendations:
-  - Implement strict CSP headers in web server configuration
-  - Use textContent instead of innerHTML where possible
-  - Create a safe HTML rendering function that ensures all user input is sanitized
-  - Add CSP nonce generation (code exists but unused at `security-utils.js` line 184)
+**Input Validation Patterns Are Permissive:**
+- Risk: Email regex (line 56) doesn't reject all invalid emails. Player name pattern (line 51) doesn't allow all legitimate names (accented characters, hyphens in wrong positions).
+- Files: `security-utils.js` (lines 42-65)
+- Current mitigation: Server-side validation not enforced (data goes directly to Firestore)
+- Recommendations: Use comprehensive email validation library. Support international characters. Test against OWASP test cases.
 
-**Email Validation Pattern Too Permissive:**
-- Risk: Pattern `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` allows invalid emails
-- Files: `security-utils.js` (line 56)
-- Current mitigation: Firebase email validation provides secondary check
-- Recommendations: Use stricter regex or email validation library, or rely solely on Firebase validation
+**XSS Prevention Incomplete:**
+- Risk: `preventXSS()` method uses textContent approach but HTML is never sanitized when rendering dynamic content in modals and field positions.
+- Files: `security-utils.js` (lines 131-136), `app.js` (multiple rendering locations)
+- Current mitigation: Users can only enter data through controlled inputs
+- Recommendations: Sanitize all user input before rendering. Use DOMPurify library. Implement Content Security Policy header.
 
-**Rate Limiting Not Enforced on Critical Operations:**
-- Risk: Rate limiting code exists but may not be called for all operations
+**Rate Limiting is In-Memory Only:**
+- Risk: Rate limiter stored in `rateLimiter` Map. Lost on page refresh. No persistence across tabs or devices.
 - Files: `security-utils.js` (lines 14-39)
-- Current mitigation: Rate limiter is created but usage unclear
-- Recommendations: Audit all Firebase operations to ensure rate limiting is applied, especially for user signup
+- Current mitigation: Only 60 requests per minute limit is lenient
+- Recommendations: Implement server-side rate limiting. Use Redis or similar for cross-device protection. Add IP-based limits.
+
+**No HTTPS Enforcement:**
+- Risk: App doesn't require or enforce HTTPS. Can load over plain HTTP in development, potentially in production.
+- Files: None (infrastructure issue)
+- Current mitigation: Firebase endpoints require HTTPS
+- Recommendations: Add strict HTTPS redirect. Set HSTS headers. Verify deployment uses HTTPS.
 
 ## Performance Bottlenecks
 
-**Single 5,365-Line JavaScript File:**
-- Problem: Entire app loads synchronously; no code splitting or lazy loading
-- Files: `app.js`
-- Cause: Single HTML page with single app.js script tag; no build process
-- Improvement path: Implement dynamic imports, module bundling, or lazy-load features based on user navigation
+**Document Rendering on Every Change:**
+- Problem: `renderField()`, `renderBenchPlayers()`, `renderTeamList()` re-render entire sections from scratch. No incremental updates.
+- Files: `app.js` (lines 2732-2868)
+- Cause: Uses `.innerHTML` assignment which destroys and recreates all DOM nodes. No diffing or virtual DOM.
+- Improvement path: Implement virtual DOM or use DOM mutation instead of replacement. Cache rendered elements. Only update changed nodes.
 
-**93 DOM Manipulations Without Batching:**
-- Problem: Each `innerHTML` assignment causes DOM reflow/repaint
-- Files: `app.js` (lines 1730-2608 and throughout)
-- Cause: Rendering functions create HTML strings and assign directly to DOM elements
-- Improvement path: Use DocumentFragment or virtual DOM approach; batch DOM updates together
+**Linear Search for Players in Lineup:**
+- Problem: Multiple `.find()` calls iterating through player arrays on every drag operation and field render.
+- Files: `app.js` (lines 2807-2809, 2823-2824, 3086-3087)
+- Cause: No indexing or caching of player lookups
+- Improvement path: Build player index Map by name. Cache lookups. Pre-compute available players.
 
-**No Virtual Scrolling for Large Lists:**
-- Problem: All team cards, player lists rendered at once regardless of viewport size
-- Files: `app.js` (team rendering at lines 2043-2102, player lists at lines 1730-1767)
-- Cause: Simple forEach loop creating DOM nodes for all items
-- Improvement path: Implement virtual scrolling library or custom scroll viewport
+**Monolithic State Object:**
+- Problem: Single `SoccerApp` instance tracks all game state. Changes to any property trigger full re-render.
+- Files: `app.js` (entire class)
+- Cause: No state management library. No change detection granularity.
+- Improvement path: Implement Pub/Sub or use Redux/MobX. Make state changes explicit and batched. Only re-render affected components.
 
-**No Caching of Computed Values:**
-- Problem: Position preferences, formation validations recalculated on every render
-- Files: `app.js` (methods throughout)
-- Cause: No memoization or caching strategy
-- Improvement path: Add memoization for expensive calculations, cache formation data
+**localStorage Synchronous Access in Loops:**
+- Problem: Serializing/deserializing entire game and team data on every save. No debouncing.
+- Files: `app.js` (lines 2867, 4005, multiple saveData calls)
+- Cause: Synchronous localStorage API blocks main thread. Called frequently without batching.
+- Improvement path: Batch saves with debounce (100-500ms). Use IndexedDB for larger operations. Implement transaction queue.
 
-**Service Worker Sync Functions Unimplemented:**
-- Problem: Background sync declared but stub implementations do nothing
-- Files: `sw.js` (lines 117-188)
-- Cause: `getOfflineData()` always returns empty array, sync never occurs
-- Improvement path: Implement IndexedDB storage and actual sync logic for offline changes
+**Auth State Checked Repeatedly:**
+- Problem: `checkAndRecoverAuthState()` called 6 times on orientation change with 100ms spacing (lines 308-320).
+- Files: `app.js` (lines 308-320)
+- Cause: Multiple setTimeout callbacks with no deduplication or cancellation.
+- Improvement path: Use AbortController to cancel pending checks. Debounce recovery logic. Single authoritative auth check.
 
-**Repeated Firebase Queries Without Pagination:**
-- Problem: `getTeams()`, `getCompletedGames()` fetch all records at once
-- Files: `firebase-service.js` (lines 152-175, 276-300)
-- Cause: No pagination or cursor-based fetching
-- Improvement path: Implement pagination with cursors for large datasets
+**Service Worker Cache Not Invalidated:**
+- Problem: Cache version hardcoded as `v1.0.0` (line 2 in `sw.js`). No automatic cache busting on app updates.
+- Files: `sw.js` (lines 2, 14)
+- Cause: Manual version management needed. Old cached assets served to returning users.
+- Improvement path: Implement version-based cache busting. Add update lifecycle. Notify users of new versions.
 
 ## Fragile Areas
 
-**Authentication Enforcement Logic:**
-- Files: `app.js` (lines 5061-5118)
-- Why fragile: Complex state with visibility changes, tab switching, Firebase loading timing, and DOM element toggling; multiple race conditions possible
-- Safe modification: Create integration tests covering all auth state transitions; test with slow Firebase loading simulation
-- Test coverage: No automated tests for auth flow visible in codebase
+**Field Position Rendering:**
+- Files: `app.js` (lines 2732-2901)
+- Why fragile: Complex position mapping logic with multiple data sources (currentLineup.positions, player objects, formations). String-based position names prone to typos. No validation that assigned player is in valid position.
+- Safe modification: Add integration tests for all formation types. Create position value object instead of strings. Validate on assign before saving.
+- Test coverage: No unit tests for position assignment logic. No tests for formation switching. No edge case coverage.
 
-**Game Timer and Period Management:**
-- Files: `app.js` (lines 3760-3944)
-- Why fragile: Timer state (isRunning, startTime, elapsedTime) managed manually; switching periods/games can leave stale intervals
-- Safe modification: Centralize timer state in single manager class; ensure cleanup on all navigation paths
-- Test coverage: No visible test coverage for timer edge cases (pause/resume, period switches)
+**Authentication Event Handling:**
+- Files: `app.js` (lines 202-366)
+- Why fragile: Multiple event listeners (`userSignedIn`, `userSignedOut`, `visibilitychange`, `orientationchange`). All try to fix auth state independently. Race conditions possible between Firebase SDK events and custom events.
+- Safe modification: Create central auth state machine. Use state enums instead of booleans. Queue state changes and process serially.
+- Test coverage: No tests for auth flow. No tests for visibility change recovery. No mock Firebase tests.
 
-**Firebase Service Error Handling:**
-- Files: `firebase-service.js` (throughout)
-- Why fragile: Many methods return empty arrays on error instead of propagating failures; callers may not know if failure occurred
-- Safe modification: Use Promise rejections consistently; document which methods throw vs. which return empty/null
-- Test coverage: No error scenario testing visible
+**Lineup Period Management:**
+- Files: `app.js` (lines 3800-3860)
+- Why fragile: Period transitions must update multiple places: currentPeriod variable, period selector UI, game timer, upcoming subs, field render. Easy to forget one location.
+- Safe modification: Create PeriodManager class that handles transitions atomically. Observer pattern for period changes.
+- Test coverage: No tests for period transitions. No tests for period boundaries. No tests for data consistency across periods.
 
-**CSS Grid Responsive Design:**
-- Files: `styles.css` (media queries at lines 3485-3773)
-- Why fragile: Many hardcoded grid values; changes in one breakpoint may break others; duplicate column definitions
-- Safe modification: Use CSS custom properties for grid sizes; test all breakpoints
-- Test coverage: Visual regression testing recommended
-
-**Drag-and-Drop Player Assignment:**
-- Files: `app.js` (lines 1500-1570)
-- Why fragile: `this.draggedPlayer` state used across multiple event handlers; no validation that drop target is valid
-- Safe modification: Create draggable/droppable model class; validate drop operations
-- Test coverage: No visible tests for drag-drop scenarios
+**Data Persistence Layer:**
+- Files: `app.js` (saveData, loadData methods)
+- Why fragile: Mixes localStorage and Firestore logic. No unified interface. Possible data loss if network error during Firebase save but localStorage update succeeded.
+- Safe modification: Create DataRepository interface with memory/localStorage/Firestore implementations. Atomic transactions with rollback.
+- Test coverage: No tests for save failures. No tests for data corruption recovery. No concurrent save handling.
 
 ## Scaling Limits
 
-**Firebase Realtime Listener on Every Team Change:**
-- Current capacity: Each user can have 1 active listener on teams collection
-- Limit: Multiple simultaneous listeners cause quota issues; listener not cleaned up on team deletion
-- Scaling path: Implement single unified listener; use local caching with selective updates
+**Single Browser Tab Limitation:**
+- Current capacity: App assumes single tab usage. No synchronization between tabs.
+- Limit: Opens multiple tabs, edit in one tab, changes lost in other tab due to stale data
+- Scaling path: Implement SharedWorker or broadcast channel for inter-tab communication. Sync game state across tabs.
 
-**localStorage for Game History:**
-- Current capacity: Typically 5-10MB per domain
-- Limit: If user saves hundreds of games, localStorage fills up and throws QuotaExceededError
-- Scaling path: Implement pagination in Firestore queries; archive old games to separate collection
+**localStorage Size Limit:**
+- Current capacity: ~5-10MB depending on browser. Current usage unknown.
+- Limit: Storing all teams, all games, all completed games history. Will eventually hit quota.
+- Scaling path: Implement IndexedDB with sync to Firestore. Archive old games. Implement data pruning strategy.
 
-**Client-Side Data Duplication:**
-- Current capacity: All teams, players, completed games stored in memory (`this.teams`, completed games array)
-- Limit: Apps with 1000+ games and many players consume significant memory
-- Scaling path: Implement pagination, lazy-load game details, use IndexedDB for offline game history
+**Drag and Drop Performance:**
+- Current capacity: Field with 11 positions + 10 bench players. ~20 DOM nodes.
+- Limit: As team size increases or with more complex formations, drag operations slow down. Highlighting all drop targets is O(n) cost.
+- Scaling path: Use virtual scrolling for large player lists. CSS class toggling instead of DOM queries. Implement debounced drag handlers.
 
-**Service Worker Static Cache:**
-- Current capacity: All static files cached; no size limit enforcement
-- Limit: On low-storage devices, cache can be cleared by browser or user
-- Scaling path: Implement cache versioning, size limits, and selective caching of critical assets only
+**Real-Time Sync to Firestore:**
+- Current capacity: Single user with multiple devices. ~1000 games/year per team.
+- Limit: No transaction handling. Concurrent writes from multiple devices could cause conflicts. No conflict resolution strategy.
+- Scaling path: Implement Operational Transformation or CRDT for conflict resolution. Use Firestore transactions. Implement optimistic locking.
 
 ## Dependencies at Risk
 
-**Deprecated Firebase SDK Patterns:**
-- Risk: Code uses older Firebase SDK patterns (e.g., `.get()` before `.docs` access)
-- Files: `firebase-service.js` (lines 156-169)
-- Impact: Firebase SDK updates may break this code
-- Migration plan: Update to latest Firebase SDK; use async iterators and modern patterns
+**Firebase SDK Version Not Specified:**
+- Risk: Package dependency version unknown. Could be breaking changes in minor updates.
+- Impact: Auth flow breaks, Firestore API changes, performance degradation
+- Migration plan: Pin Firebase SDK to specific version. Implement breaking change detection. Test on SDK updates before deploying.
 
-**Console Override Side Effects:**
-- Risk: Global console override affects all libraries and debugging tools
-- Files: `app.js` (lines 30-72)
-- Impact: Developer tools, error reporting services, analytics may be silenced
-- Migration plan: Replace with targeted error suppression in specific modules
+**No Browser Compatibility Testing:**
+- Risk: App uses modern APIs (crypto.getRandomValues, localStorage, service workers) without fallback. Untested on older browsers.
+- Impact: App fails silently on IE11, old Safari, old Android browsers
+- Migration plan: Add browserlist config. Use polyfills for critical APIs. Test on BrowserStack or similar.
+
+**Service Worker Implementation Incomplete:**
+- Risk: Service worker registered but offline functionality not implemented. Background sync stubs don't work.
+- Impact: App claims offline support but doesn't deliver. Users lose data in offline scenarios.
+- Migration plan: Complete offline storage implementation using IndexedDB. Test offline scenarios. Implement actual background sync.
 
 ## Missing Critical Features
 
-**No Offline-First Architecture:**
-- Problem: App depends on Firebase for all data; no true offline capability despite service worker
-- Blocks: Using app on airplane mode, using in areas with poor connectivity
-- Detail: Service worker caches static assets but doesn't sync data to IndexedDB; background sync stubs are not implemented
+**No Data Backup/Restore:**
+- Problem: No way to backup team data. Loss of device = loss of all data. No export to standard format.
+- Blocks: Users cannot safely use app without fear of data loss. Cannot migrate between devices.
+- Priority: High - User data loss is critical
 
-**No Unit Tests:**
-- Problem: Zero test files visible in codebase
-- Blocks: Refactoring with confidence; preventing regressions during feature development
-- Detail: Single file makes unit testing very difficult without refactoring first
+**No Conflict Resolution for Concurrent Edits:**
+- Problem: Two devices editing same game simultaneously will have data conflicts.
+- Blocks: Shared coaching scenarios, multi-coach teams
+- Priority: Medium - Nice to have for collaborative features
 
-**No Error Reporting Service:**
-- Problem: Errors are stored locally in localStorage but never sent to backend
-- Blocks: Detecting production issues, gathering crash data
-- Detail: Code prepared for Sentry/LogRocket integration but never implemented
+**No Undo/Redo:**
+- Problem: Accidental changes (wrong player assignment, wrong period) cannot be undone. Must manually fix.
+- Blocks: User experience improvement
+- Priority: Medium - Improves usability
 
-**No Real-Time Multiplayer:**
-- Problem: Multiple coaches with same team create conflicting lineups
-- Blocks: Team collaboration features
-- Detail: Firestore rules lack conflict resolution; last-write-wins causes data loss
-
-**No Player Statistics Tracking:**
-- Problem: Game history shows lineups but not position-time or performance data
-- Blocks: Building player profiles, analytics
-- Detail: Game data structure doesn't capture this information
+**No Search or Filtering:**
+- Problem: With large team rosters, no way to find player quickly.
+- Blocks: Teams with 30+ players difficult to manage
+- Priority: Low - Works for small rosters but needed for scaling
 
 ## Test Coverage Gaps
 
 **Authentication Flow:**
-- What's not tested: Email signup/signin validation, Google auth flow, sign-out state cleanup, auth recovery after visibility changes
-- Files: `app.js` (lines 182-360, 633-710), `firebase-service.js` (lines 40-85)
-- Risk: Auth state bugs go undetected; users locked out or see wrong data
-- Priority: High
+- What's not tested: Sign in, sign up, sign out, auth state recovery, visibility/orientation changes during auth
+- Files: `app.js` (lines 202-366), `firebase-service.js` (lines 40-84)
+- Risk: Auth flow is core functionality. Silent failures possible. Users locked out or stuck on login screen.
+- Priority: High - Core feature must be fully tested
 
-**Game Timer Accuracy:**
-- What's not tested: Period duration tracking, timer pause/resume, timer reset with active listeners, period switching
-- Files: `app.js` (lines 3760-3944)
-- Risk: Timer shows wrong time, consumes battery, orphaned intervals
-- Priority: High
+**Lineup and Formation Management:**
+- What's not tested: Position assignment, formation changes, player availability logic, period transitions
+- Files: `app.js` (lines 2732-3090)
+- Risk: Game data corruption. Wrong players assigned. Invalid lineups saved.
+- Priority: High - Data integrity depends on this
+
+**Drag and Drop Interactions:**
+- What's not tested: Drag operations, drop target detection, mobile vs desktop modes, edge cases
+- Files: `app.js` (lines 1517-1560)
+- Risk: UI becomes unresponsive or breaks during drag operations. Mobile users cannot interact with app.
+- Priority: Medium - Core interaction pattern
 
 **Data Persistence:**
-- What's not tested: Firebase save failures, localStorage quota exceeded, offline-then-online sync, duplicate saves
-- Files: `app.js` (lines 1255-1294), `firebase-service.js` (lines 120-150)
-- Risk: User data lost or duplicated
-- Priority: High
+- What's not tested: localStorage save/load, Firestore sync, data corruption recovery, quota exceeded
+- Files: `app.js` (saveData, loadData), `firebase-service.js`
+- Risk: Data loss, app crashes on load, corrupt state
+- Priority: High - Data safety critical
 
-**Player Assignment and Formation:**
-- What's not tested: Invalid drag-drop operations, formation constraints, bench overflow, duplicate player assignments
-- Files: `app.js` (lines 1500-1570, 2570-2650)
-- Risk: Invalid lineups saved, UI state corruption
-- Priority: Medium
+**Event Listener Cleanup:**
+- What's not tested: Memory leaks from uncleaned listeners, multiple listeners on same element, listener accumulation
+- Files: All files with addEventListener
+- Risk: Memory leak, performance degradation over time, browser crashes on long sessions
+- Priority: High - App stability depends on this
 
-**Mobile Responsiveness:**
-- What's not tested: Touch interactions on different devices, viewport size changes, orientation switching
-- Files: `app.js` (lines 4580-4950)
-- Risk: Unresponsive touch, broken layouts on certain devices
-- Priority: Medium
+**Error Handling:**
+- What's not tested: Error recovery, user-friendly messages, console suppression logic, error reporting
+- Files: `error-handler.js`, `app.js` console overrides
+- Risk: Errors hidden from view, app becomes unresponsive, bugs go unnoticed
+- Priority: Medium - Helps with debugging and diagnostics
 
-**Service Worker Offline Behavior:**
-- What's not tested: Offline navigation, network restoration, cache updates, background sync
+**Service Worker and Offline:**
+- What's not tested: Offline functionality, cache strategy, background sync, offline to online transition
 - Files: `sw.js`
-- Risk: Service worker creates more problems than it solves if not tested
-- Priority: Medium
+- Risk: App doesn't work offline despite claiming support, data lost in offline scenarios
+- Priority: High - If offline support is promised, must be tested
 
 ---
 
-*Concerns audit: 2026-02-13*
+*Concerns audit: 2026-02-28*

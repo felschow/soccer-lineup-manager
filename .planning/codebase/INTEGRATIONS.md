@@ -1,181 +1,187 @@
 # External Integrations
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-28
 
 ## APIs & External Services
 
-**Google Firebase (Primary Backend):**
-- Firebase Suite - Complete backend-as-a-service
-  - SDK: Firebase JavaScript SDK v9.23.0
-  - Auth: Environment variables injected at build time (`FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, etc.)
-  - CDN: https://www.gstatic.com/firebasejs/9.23.0/
+**Google Firebase Suite:**
+- Firebase Authentication API - Email/password and Google OAuth identity
+  - SDK: `firebase-auth-compat.js` v9.23.0
+  - Auth: Embedded in Firebase project config
+  - Methods: `signInWithEmailAndPassword()`, `createUserWithEmailAndPassword()`, `signInWithGoogle()`, `signOut()`
 
-**Google OAuth:**
-- Google Sign-in Provider - User authentication via Google accounts
-  - Configured in Firebase Authentication
-  - Uses `firebase.auth.GoogleAuthProvider()`
-  - Popup-based OAuth flow
-  - Implementation: `firebase-service.js`, method `signInWithGoogle()`
+- Cloud Firestore Database API - Real-time document database
+  - SDK: `firebase-firestore-compat.js` v9.23.0
+  - Auth: Firebase Security Rules enforce user-level access control
+  - Collections: `users`, `teams`, `games`
+
+- Firebase Hosting API - Static site deployment
+  - SDK: Firebase CLI (via deploy.sh)
+  - Auth: Firebase CLI authentication via `firebase login`
+
+- Google Analytics (optional) - Usage tracking
+  - SDK: `firebase-analytics-compat.js` v9.23.0
+  - Disabled: Default disabled in production config
+  - Feature flag: `enableAnalytics` (false in all environments)
+
+**Google Authentication Provider:**
+- OAuth 2.0 provider for user login
+- Integration point: `signInWithGoogle()` in `firebase-service.js` line 63
+- Handled by Firebase Authentication
 
 ## Data Storage
 
 **Databases:**
-- **Firestore (Cloud Firestore)**
-  - Type: NoSQL document database
-  - Provider: Google Firebase
-  - Client: Firebase Firestore SDK
-  - Collections structure:
-    - `users/{userId}` - User profiles and metadata
-    - `teams/{teamId}` - Team data and player rosters
-    - `games/{gameId}` - Game lineups and history
-  - Security: Rule-based access control via `firestore.rules`
-  - Access points: `firebase-service.js` methods for all database operations
+- Cloud Firestore (Firebase)
+  - Connection: Embedded config in `config.js` (development) or `window.FIREBASE_*` env vars (production)
+  - Client: Firebase SDK `firebase.firestore()` - Native API, no ORM
+  - Collections and schema:
+    - `users/{userId}` - User profiles
+      - Fields: uid, email, displayName, photoURL, createdAt, lastLoginAt
+    - `teams/{teamId}` - Team rosters
+      - Fields: id, userId, name, players[], createdAt, updatedAt
+    - `games/{gameId}` - Game records
+      - Fields: id, userId, teamId, lineup, completed, createdAt, updatedAt
 
 **File Storage:**
-- Local filesystem only
-- Service Worker handles offline caching
-- User data cached locally via browser Storage APIs
-- No cloud file storage for media/attachments
+- Local filesystem only (localStorage for preferences)
+- No cloud file storage integrated
 
 **Caching:**
-- Service Worker caching strategy (cache-first for static assets)
-- Dynamic caching for runtime requests
-- Cache names: `simplesquad-v1.0.0`, `simplesquad-dynamic-v1.0.0`
-- Static assets cached: HTML, CSS, JS, manifest, icons
-- Firebase and external requests bypassed from service worker
+- Service Worker Cache API - Offline static content
+- Browser localStorage - User preferences and team data
+- Firestore snapshot listeners - Real-time sync cache
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Firebase Authentication (Google)
-- Custom email/password via Firebase
+- Firebase Authentication (Google service)
+  - Implementation: Dual method
+    - Email/Password: `signInWithEmailAndPassword()` / `createUserWithEmailAndPassword()`
+    - Google OAuth: `signInWithGoogle()` via popup
 
-**Implementation:**
-- Email/password sign-up and login: `firebase-service.js` methods
-  - `signUpWithEmail(email, password)`
-  - `signInWithEmail(email, password)`
-- Google OAuth: `signInWithGoogle()`
-- Sign out: `signOut()`
-- Auth state listener: `onAuthStateChanged()` in `firebase-service.js`
-- Current user access: `getCurrentUser()` method
+**Session Management:**
+- Firebase Session Tokens - Automatic token management
+- On-Auth-State-Changed Listener - Real-time session tracking
+- Custom events: `userSignedIn` and `userSignedOut` dispatched on auth changes
+- Implementation: `firebase-service.js` lines 33-36, 339-353
 
-**User Profile:**
-- Profile creation on signup: `createUserProfile(user)` in `firebase-service.js`
-- Fields stored: uid, email, displayName, photoURL, createdAt
-- Profile updated in Firestore automatically
-
-**Auth Enforcement:**
-- Required before accessing app: `isAuthenticated()` check
-- Session persistence via Firebase auth state
-- App redirects to login if not authenticated
+**User Data Creation:**
+- Automatic user profile creation on first signup
+- Location: `firebase-service.js` `createUserProfile()` lines 88-115
+- Stores: uid, email, displayName, photoURL, timestamps
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- Custom error handler in `error-handler.js`
-- Centralized global error catcher
-- Browser extension error suppression (prevents noise from browser extensions)
-- Error reporting can be enabled/disabled via feature flags
+- Custom error handler (no external service)
+- Implementation: `error-handler.js`
+- Collects: JavaScript errors, promise rejections, network errors
+- Storage: Error queue in memory (max 10 errors, prevents spam)
 
 **Logs:**
-- Console logging via `logger.js`
-- Debug logging controlled by environment
-- Development: Verbose debug logs enabled
-- Production: Debug logs disabled, error reporting enabled
-- Extension-related errors filtered out to reduce console noise
+- Browser console (environment-aware)
+- Implementation: `logger.js`
+- Debug/info suppressed in production
+- No centralized logging service
 
-**Analytics:**
-- Firebase Analytics (feature-flagged)
-- Enabled in development/staging only (disabled in production per configuration)
-- Analytics ID: `G-Z3DSVQ2E3K` in config
+**Firebase Console Access:**
+- Manual monitoring via Firebase Console
+- URL: `https://console.firebase.google.com/project/simplesquad-d2b96`
+- Accessible after Firebase deployment
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Firebase Hosting (primary)
-  - Project: `simplesquad-d2b96`
-  - Custom domain support available
-  - Automatic HTTPS/TLS via Google
-  - CDN edge caching
+- Firebase Hosting
+  - Project ID: `simplesquad-d2b96`
+  - URLs:
+    - `https://simplesquad-d2b96.web.app`
+    - `https://simplesquad-d2b96.firebaseapp.com`
+  - Custom domain: Supported but not configured
 
 **CI Pipeline:**
-- Manual deployment via Firebase CLI
-- Deployment script: `deploy.sh`
-- Commands: `firebase deploy`
-- No automated CI/CD pipeline detected (manual process)
+- Manual deployment script: `deploy.sh`
+- No automated CI/CD pipeline
+- Script handles:
+  1. Firebase CLI verification
+  2. User authentication check
+  3. Firestore rules deployment
+  4. Firestore index deployment
+  5. Static hosting deployment
 
-**Deployment Configuration:**
-- Static file serving from root directory
-- Single-page application rewrite rule: all routes redirect to `/index.html`
-- Asset caching:
-  - Static assets (js, css, images): 1 year cache (max-age=31536000)
-  - HTML/JSON: No cache (max-age=0) for freshness
-  - Service worker: No cache with strict no-store headers
+**Deployment Process:**
+```bash
+./deploy.sh
+```
+Deploys all three components in sequence (rules → indexes → hosting)
 
 ## Environment Configuration
 
-**Required Environment Variables:**
-```
-FIREBASE_API_KEY=your_firebase_api_key_here
-FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-FIREBASE_PROJECT_ID=your_project_id
-FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
-FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-FIREBASE_APP_ID=your_app_id
-FIREBASE_MEASUREMENT_ID=your_measurement_id
-NODE_ENV=production
-APP_URL=https://yourdomain.com
-```
+**Required env vars (for production):**
+- `FIREBASE_API_KEY` - Firebase project API key
+- `FIREBASE_AUTH_DOMAIN` - Auth domain (projectId.firebaseapp.com)
+- `FIREBASE_PROJECT_ID` - Firestore project ID (simplesquad-d2b96)
+- `FIREBASE_STORAGE_BUCKET` - Cloud Storage bucket
+- `FIREBASE_MESSAGING_SENDER_ID` - FCM sender ID
+- `FIREBASE_APP_ID` - Firebase app registration ID
+- `FIREBASE_MEASUREMENT_ID` - Google Analytics ID
+- `NODE_ENV` - Environment (development/staging/production)
+- `APP_URL` - Application root URL
+- `ENABLE_ANALYTICS` - Boolean flag for analytics
+- `ENABLE_ERROR_REPORTING` - Boolean flag for error collection
+- `ENABLE_DEBUG_LOGGING` - Boolean flag for debug output
 
-**Optional Features:**
-```
-ENABLE_ANALYTICS=false
-ENABLE_ERROR_REPORTING=true
-ENABLE_DEBUG_LOGGING=false
-```
+**Secrets location:**
+- Development: Hardcoded in `config.js` (development credentials)
+- Production: Environment variables injected at build time
+- `.env` files: Not committed (listed in .gitignore)
+- Never stored in git: Credentials are injected via Firebase build process or GitHub Actions
 
-**Configuration Injection:**
-- Build-time injection via window globals
-- Runtime fallback to embedded development config
-- Environment detection via hostname (`localhost`, `staging`, `production`)
-
-**Secrets Location:**
-- `.env` file (not committed, use `.env.example` as template)
-- Environment variables injected at build/deployment time
-- Development defaults embedded in `config.js` for open-source project
+**Configuration loading sequence:**
+1. `config.js` - Detects environment
+2. `production-config.js` - Sets production flags
+3. `index.html` - Injects window.FIREBASE_* vars if present
+4. Firebase SDK initialization with loaded config
 
 ## Webhooks & Callbacks
 
 **Incoming:**
-- Not applicable - This is a client-side application
+- None configured
 
 **Outgoing:**
-- None - No server-to-server webhooks
-- All data updates go directly to Firestore via SDK
+- Firebase Auth State Changes - Custom events dispatched
+  - Event: `userSignedIn` - Fired when user logs in, includes user object
+  - Event: `userSignedOut` - Fired when user logs out
+  - Handler: `app.js` listens for these custom events
+- Real-time Firestore Listeners - onSnapshot callbacks
+  - `onTeamsChange()` - Watches user's team collection
+  - Called whenever team data changes in Firestore
 
-## Security & Authentication Rules
+## Third-Party Service Dependencies
 
-**Firestore Security Rules** (`firestore.rules`):
-- User-scoped access: Users can only access their own data
-- Collection rules:
-  - `users/{userId}`: Owner can read/write only own profile
-  - `teams/{teamId}`: Owner can read/write only own teams
-  - `games/{gameId}`: Owner can read/write only own games
-- Validation rules enforced:
-  - Team name: string, max 50 chars, required
-  - Players: list, max 30 players per team
-  - Game data: must have createdAt/updatedAt timestamps
-  - Immutable fields: userId, teamId cannot be changed after creation
+**Critical Path Dependencies:**
+- Google Firebase services (authentication, database, hosting)
+  - SLA: Google Cloud standard (99.95%)
+  - No fallback if Firebase is down
+  - Required for: auth, data persistence, app deployment
 
-**Client-side Security:**
-- Input validation in `security-utils.js`
-  - Email format validation
-  - Password strength requirements (min 6 chars, optional complexity)
-  - Team name validation
-  - XSS prevention via input sanitization
-- No sensitive data in localStorage
-- All API calls authenticated with Firebase session tokens
+**Optional Dependencies:**
+- Google Analytics - Can be disabled via feature flag
+- Google OAuth - Can use email/password as alternative
+
+## Rate Limiting & Throttling
+
+**Client-Side:**
+- Security Utils rate limiter: 60 requests per minute per operation
+- Implementation: `security-utils.js` lines 13-39
+- Applies to all Firebase operations
+
+**Server-Side (Firestore):**
+- Firestore default quotas apply
+- Composite indexes defined for query optimization
+- No explicit server-side rate limiting configured
 
 ---
 
-*Integration audit: 2026-02-13*
+*Integration audit: 2026-02-28*

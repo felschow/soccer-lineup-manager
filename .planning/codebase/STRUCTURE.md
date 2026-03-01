@@ -1,269 +1,358 @@
 # Codebase Structure
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-28
 
 ## Directory Layout
 
 ```
 soccer-lineup-manager/
-├── index.html              # Main HTML entry point with PWA meta tags and initial structure
-├── app.js                  # Core application logic (5,365 lines) - state management and UI rendering
-├── config.js               # Environment detection and Firebase configuration injection
-├── production-config.js    # Production-specific overrides (10 lines)
-├── error-handler.js        # Global error handling system with user-friendly reporting
-├── firebase-service.js     # Firebase SDK abstraction for auth and Firestore operations
-├── security-utils.js       # Input validation, sanitization, rate limiting, CSRF tokens
-├── logger.js               # Minimal logging utility with environment-aware output
-├── sw.js                   # Service worker for PWA caching and offline support
-├── styles.css              # Complete styling with mobile/desktop responsive design
-├── manifest.json           # PWA manifest with app metadata and icons
-├── firebase.json           # Firebase deployment configuration
-├── firestore.indexes.json  # Firestore composite index definitions
-├── firestore.rules         # Firestore security rules
-├── .firebaserc             # Firebase project configuration
-├── deploy.sh               # Automated deployment script
-├── _headers                # Netlify/edge headers configuration
-├── robots.txt              # SEO robots.txt file
-├── .env.example            # Template for environment variables
-├── .gitignore              # Git ignore patterns
-├── .planning/              # Planning and documentation directory (created during analysis)
-│   └── codebase/           # Codebase analysis documents
-└── icons/                  # SVG icon assets directory
+├── index.html                  # Main SPA entry point with UI templates
+├── app.js                      # Core application logic and UI rendering (5365 lines)
+├── config.js                   # Environment detection and Firebase configuration
+├── production-config.js        # Production environment overrides
+├── firebase-service.js         # Firebase authentication and data service layer
+├── error-handler.js            # Global error capture and reporting
+├── logger.js                   # Simple logging utility
+├── security-utils.js           # Input validation, sanitization, rate limiting
+├── styles.css                  # All application styling (125+ KB)
+├── sw.js                       # Service worker for PWA and offline support
+├── manifest.json               # PWA manifest with app metadata
+├── firebase.json               # Firebase deployment configuration
+├── firestore.indexes.json      # Firestore composite index definitions
+├── firestore.rules             # Firestore security rules
+├── .firebaserc                 # Firebase CLI project mapping
+├── _headers                    # HTTP headers for deployment
+├── robots.txt                  # SEO robots directive
+├── .env.example                # Example environment variables
+├── .gitignore                  # Git ignore rules
+├── DEPLOYMENT.md               # Deployment documentation
+├── DEPLOYMENT_GUIDE.md         # Step-by-step deployment guide
+├── DOMAIN_SETUP.md             # Custom domain configuration
+├── FIREBASE_DEPLOYMENT.md      # Firebase-specific deployment
+├── README.md                   # Project overview
+├── ARCHITECTURE.md             # Architecture documentation
+├── ideas.md                    # Development ideas (empty)
+├── icons/                      # Application icon assets
+└── .planning/                  # Planning and analysis documents
+    └── codebase/
+        ├── ARCHITECTURE.md
+        ├── STRUCTURE.md
+        ├── CONVENTIONS.md (to be generated)
+        └── TESTING.md (to be generated)
 ```
 
 ## Directory Purposes
 
 **Root Directory:**
-- Purpose: Project root containing all source code, configuration, and deployment files
-- Contains: JavaScript source, HTML, CSS, Firebase config, deployment scripts
-- Key files: `index.html` (entry point), `app.js` (main logic), `manifest.json` (PWA config)
+- Purpose: Main project container with configuration and documentation
+- Contains: HTML entry point, JavaScript modules, CSS, Firebase config, documentation
+- Key files: `index.html` (UI), `app.js` (logic), `config.js` (setup)
 
-**.planning/codebase/:**
-- Purpose: Generated codebase analysis and planning documents
-- Contains: ARCHITECTURE.md, STRUCTURE.md, CONVENTIONS.md, TESTING.md, CONCERNS.md (generated during `/gsd:map-codebase`)
-- Generated: Yes
-- Committed: Yes
+**icons/ Directory:**
+- Purpose: SVG and PNG icon assets for PWA, favicon, branding
+- Contains: Favicon variations, app icons, splash screens
+- Key files: PNG icons for different device sizes
 
-**icons/:**
-- Purpose: SVG icon assets for PWA and UI
-- Contains: Icon files for various resolutions
-- Generated: No
-- Committed: Yes
+**.planning/codebase/ Directory:**
+- Purpose: GSD mapping analysis documents
+- Contains: Architecture, structure, conventions, testing patterns, and concerns
+- Generated by: GSD codebase mapper commands
 
 ## Key File Locations
 
 **Entry Points:**
 
-- `index.html`: Main HTML file loaded by browser. Initializes early error suppression, loads scripts in order, renders splash screen. Opens `<body>` with app-container and splash-screen divs. References all script files in order: config.js, production-config.js, logger.js, security-utils.js (lines 77-81). External Firebase SDKs loaded after HTML body. SoccerApp instance created and `init()` called on DOM ready.
+- `index.html`: Main HTML file served to users
+  - Defines all UI templates with hidden modal dialogs
+  - Loads all JavaScript modules and Firebase SDK
+  - Initializes configuration before other scripts
+  - Fires `DOMContentLoaded` event which instantiates `SoccerApp`
 
-- `sw.js`: Service worker file for PWA. Registered by browser automatically. Handles cache management and offline support. Caches static files (index.html, app.js, config.js, error-handler.js, firebase-service.js, styles.css, manifest.json) in CACHE_NAME = 'simplesquad-v1.0.0'. Falls back to cached content when offline. Skips Firebase/Google requests to avoid cache conflicts.
+- `app.js`: Application controller and main logic engine
+  - Lines 74-141: `SoccerApp` class constructor with state initialization
+  - Lines 182-200: `SoccerApp.init()` async initialization
+  - Lines 4474-4480: DOMContentLoaded listener - entry point for app startup
+  - Lines 5051-5119: `AppStartup` class manages initialization sequence
 
 **Configuration:**
 
-- `config.js`: Environment detection and feature flags. `Config` class detects development/staging/production based on hostname. Returns appropriate Firebase configuration with fallback defaults (lines 26-56). Feature flags control logging, analytics, error reporting per environment (lines 59-82).
+- `config.js`: Environment-aware configuration
+  - Detects environment (development/staging/production) from hostname
+  - Provides Firebase configuration (apiKey, projectId, etc.)
+  - Supplies feature flags (enableDebugLogging, enableAnalytics, enableErrorReporting)
+  - Exported as `window.appConfig` global singleton
 
-- `production-config.js`: Production overrides (minimal, 10 lines).
+- `production-config.js`: Production-specific configuration
+  - Overrides for production environment settings
 
-- `firebase.json`: Firebase project settings including Firestore emulator config, hosting settings, deploy rules.
-
-- `firestore.rules`: Firestore security rules ensuring users can only access their own data. Rules check `request.auth.uid == resource.data.userId`.
-
-- `firestore.indexes.json`: Composite index definitions for efficient queries on teams by userId and timestamp.
+- `.env.example`: Template for environment variables
+  - Documents required configuration keys
+  - Used as reference; actual `.env` not committed
 
 **Core Logic:**
 
-- `app.js`: Main application (5,365 lines). Contains `SoccerApp` class with all business logic:
-  - State management: `teams`, `currentTeam`, `currentGame`, `currentPeriod`, `gameTimer`, `isMobile`, `isDesktop`
-  - Data operations: `loadData()`, `saveData()`, `loadLocalData()`, `saveLocalData()`, `saveTeamsToFirebase()`
-  - Team operations: `selectTeam()`, `deleteTeam()`, `renderTeams()`, `attachTeamEventListeners()`
-  - Game operations: `handleGameSubmit()`, `completeGame()`, `updateGameTimer()`
-  - Authentication: `initializeAuth()`, `handleGoogleSignIn()`, `handleEmailSignIn()`, `handleEmailSignUp()`, `onUserSignedIn()`
-  - UI rendering: `renderTeams()`, `renderField()`, `renderGameHistory()`, `renderGameTable()`
-  - Navigation: `switchTab()`, `initializeNavigation()`
-  - Helper classes: `MobileInteractions` (line 4549), `PWAInstallManager` (line 5201), `AppStartup` (line 5051)
+- `app.js`: Main application file containing all game logic
+  - **Lines 74-141:** Constructor - state initialization
+  - **Lines 143-181:** Device detection (`detectMobileDevice()`)
+  - **Lines 182-200:** Initialization (`init()`)
+  - **Lines 201-1083:** Authentication methods (`handleLogin()`, `handleGoogleLogin()`, `handleLogout()`)
+  - **Lines 1084-1209:** Tab navigation (`selectTab()`, `showTab()`)
+  - **Lines 1210-1300:** Data persistence (`saveTeamToLocalStorage()`, `loadFromLocalStorage()`)
+  - **Lines 1301-1451:** Event listeners setup
+  - **Lines 1452-1576:** Mobile field interactions
+  - **Lines 1577-1688:** Desktop tap interactions
+  - **Lines 1689-2207:** Team management (`createTeam()`, `deleteTeam()`, `updateTeam()`, `renderTeams()`)
+  - **Lines 2208-2552:** Game management (`startGame()`, `completeGame()`, `updateLineup()`)
+  - **Lines 2553-3005:** Lineup management (`updatePlayerPosition()`, `swapPlayers()`)
+  - **Lines 3006-3244:** Player selection modal
+  - **Lines 3245-3362:** View management (`toggleView()`, `renderField()`, `renderTable()`)
+  - **Lines 3363-3570:** Mobile accordion table rendering
+  - **Lines 3571-3647:** Player statistics (`calculateStats()`, `displayStats()`)
+  - **Lines 3648-3728:** Export functionality (`exportToCSV()`, `exportToPDF()`)
+  - **Lines 3729-3768:** UI helper functions
+  - **Lines 3769-4078:** Game timer functionality
+  - **Lines 4079-4431:** History functionality (`saveGameToHistory()`, `loadGameFromHistory()`)
+  - **Lines 4432-4471:** Settings functionality
+  - **Lines 4549-4932:** `MobileInteractions` class
+  - **Lines 4933-4988:** `ScrollBehaviorManager` class
+  - **Lines 4989-5050:** `PerformanceOptimizer` class
+  - **Lines 5051-5119:** `AppStartup` class
+  - **Lines 5201-5365:** `PWAInstallManager` class
 
-- `firebase-service.js`: Firebase abstraction (378 lines). `FirebaseService` class:
-  - Authentication: `signInWithEmail()`, `signUpWithEmail()`, `signInWithGoogle()`, `signOut()`
-  - User profile: `createUserProfile()`
-  - Team operations: `saveTeam()`, `getTeams()`, `deleteTeam()`
-  - Game operations: `saveGame()`, `getCurrentGame()`, `completeGame()`, `getGameHistory()`
-  - Auth listener: `initializeAuthListener()`, `onAuthStateChanged()`
+- `firebase-service.js`: Database and authentication service
+  - **Lines 1-37:** Constructor and auth listener initialization
+  - **Lines 39-84:** Authentication methods (`signInWithEmail()`, `signUpWithEmail()`, `signInWithGoogle()`, `signOut()`)
+  - **Lines 86-116:** User profile management
+  - **Lines 118-189:** Team CRUD operations
+  - **Lines 191+:** Game and history CRUD operations
+  - Wraps Firebase SDK, handles all Firestore queries, maintains `currentUser` state
 
-**Error Handling & Validation:**
+**Support/Infrastructure:**
 
-- `error-handler.js`: Global error system (300 lines). `ErrorHandler` class:
-  - Global listeners for `error` and `unhandledrejection` events (lines 15-38)
-  - Network error interception via fetch wrapper (lines 41-63)
-  - Error queue management with deduplication (lines 66-121)
-  - User error display with modals and toasts (lines 123-200+)
-  - Environment-aware logging and reporting
+- `error-handler.js`: Centralized error management
+  - Sets up global error, rejection, and network error listeners
+  - Manages error queue to prevent spam
+  - Differentiates critical vs. non-critical errors
+  - Provides user-friendly error modals and toasts
+  - Stores error history in localStorage
 
-- `security-utils.js`: Security layer (211 lines). `SecurityUtils` class:
-  - Input validation: `validateInput(value, type)` with rules for teamName, playerName, email, gameNote
-  - Input sanitization: HTML entity encoding, type-specific filtering
-  - Rate limiting: `checkRateLimit()` tracking per-operation per-user (60 req/min)
-  - XSS prevention: `preventXSS()` using textContent
-  - CSRF: `generateCSRFToken()`, `validateCSRFToken()`
-  - Secure storage: `setSecureItem()`, `getSecureItem()` with simple base64 encryption
+- `logger.js`: Lightweight logging utility
+  - Provides `window.secureLogger` object with methods: debug, info, warn, error, success
+  - Respects `PRODUCTION_MODE` flag for conditional logging
 
-**Logging & Utilities:**
+- `security-utils.js`: Security and validation
+  - Input validation rules for: teamName, playerName, email, gameNote
+  - Rate limiting with sliding window (60 req/min per operation per user)
+  - Input sanitization to prevent injection attacks
+  - Exported as `window.secureUtils` global singleton
 
-- `logger.js`: Minimal logging (17 lines). `secureLogger` object with methods: debug, info, warn, error, success. Prefixes all logs with [DEBUG], [INFO], [WARN], [ERROR], [SUCCESS]. Only logs debug/info in development (checks `window.PRODUCTION_MODE`).
+**Testing:**
 
-**Views & Styling:**
+- No test files present in codebase
 
-- `index.html`: HTML structure (37,185 bytes). Contains:
-  - PWA meta tags and security headers (lines 1-82)
-  - Splash screen (lines 85-101) with loading animation
-  - App header with title and user icon (lines 106-123)
-  - Main content area with tabs (lines 126+):
-    - Teams tab for team management
-    - Field tab for game field view
-    - Table tab for game statistics
-    - History tab for historical games
-  - Modals for dialogs (login, team creation, game submission, error messages)
-  - Footer with navigation (mobile) and action buttons (desktop)
+**Styling:**
 
-- `styles.css`: Complete styling (large file). Contains:
-  - Base reset and utility styles
-  - PWA mobile optimization (safe areas for notch, iOS status bar)
-  - Device experience protection (desktop-only, mobile-only, responsive breakpoints at 1024px)
-  - Component styles: headers, cards, buttons, modals, forms
-  - Responsive grid layouts with flexbox/CSS grid
-  - Animation keyframes for loading, transitions
-  - Color scheme: primary blue (#667eea), purple (#764ba2), with light/dark variants
-  - Mobile-first approach with media queries for larger screens
+- `styles.css`: Single CSS file with all application styling (125+ KB)
+  - Mobile-first responsive design
+  - CSS variables for theme colors
+  - Animations and transitions for UI feedback
+  - Field rendering styles for soccer pitch visualization
 
-**PWA & Manifest:**
+**PWA and Offline Support:**
 
-- `manifest.json`: PWA manifest defining:
-  - App name, short name, description
-  - Start URL, display mode, orientation
-  - Theme colors and background colors
-  - Icons array with multiple resolutions
-  - Categories: sports, productivity
-  - Screenshots for install prompts
+- `sw.js`: Service worker for offline functionality
+  - Static asset caching: app.js, config.js, styles.css, manifest.json, etc.
+  - Dynamic caching for API responses
+  - Cache-First strategy for static assets
+  - Network-First (falling back to cache) for dynamic content
+  - Background sync hooks for offline data
 
-**Deployment:**
+- `manifest.json`: PWA manifest
+  - App metadata: name, description, icons, colors
+  - Start URL and display mode (standalone)
+  - Theme and background colors
 
-- `deploy.sh`: Deployment automation script. Builds and deploys to Firebase Hosting via `firebase deploy` command with specific project and token.
+**Firebase Configuration:**
 
-- `.firebaserc`: Firebase project configuration specifying project ID and aliases.
+- `firebase.json`: Firebase hosting and functions configuration
+- `firestore.indexes.json`: Composite index definitions for Firestore queries
+- `firestore.rules`: Firestore security rules for database access control
+- `.firebaserc`: Firebase CLI project alias mapping
 
-- `_headers`: Edge headers configuration (Netlify format). Sets security headers: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, CSP directives.
+**Documentation:**
+
+- `README.md`: Project overview and quick start
+- `DEPLOYMENT.md`: Deployment instructions
+- `DEPLOYMENT_GUIDE.md`: Step-by-step deployment guide
+- `DOMAIN_SETUP.md`: Custom domain configuration
+- `FIREBASE_DEPLOYMENT.md`: Firebase-specific deployment guide
 
 ## Naming Conventions
 
 **Files:**
 
-- Kebab-case for most files: `error-handler.js`, `firebase-service.js`, `security-utils.js`
-- Descriptive names indicating purpose/layer: `firebase-service.js` (Firebase operations), `error-handler.js` (error management)
-- HTML entry point: lowercase `index.html`
-- CSS: single `styles.css` file (monolithic styling)
-- Service worker: `sw.js` (convention for service workers)
-- Configuration: `config.js`, `production-config.js`, `.firebaserc`, `firebase.json`
-- Deployment: `deploy.sh`, `_headers`
+- JavaScript files: `kebab-case` with `.js` extension (e.g., `firebase-service.js`, `error-handler.js`)
+- Configuration files: `kebab-case` with environment suffix (e.g., `production-config.js`)
+- CSS files: Single `styles.css` file
+- Documentation: `UPPERCASE_WITH_UNDERSCORES.md` (e.g., `DEPLOYMENT_GUIDE.md`)
+- Manifest and config: Standard format names (e.g., `manifest.json`, `firebase.json`)
 
-**Directories:**
+**Classes:**
 
-- Lowercase snake_case: `.planning`, `icons/`
-- Flat structure with no nested subdirectories (monolithic app layout)
-- Hidden directories start with dot: `.planning`, `.git`, `.gitignore`
+- PascalCase (e.g., `SoccerApp`, `FirebaseService`, `ErrorHandler`, `SecurityUtils`, `MobileInteractions`)
+- One primary class per file, except `app.js` which contains `SoccerApp` + helper classes
+- Private methods indicated by comment, not language convention (no `#` or underscore prefix)
 
-**Identifiers in JavaScript:**
+**Functions:**
 
-- Class names: PascalCase (`SoccerApp`, `FirebaseService`, `ErrorHandler`, `SecurityUtils`, `MobileInteractions`, `PWAInstallManager`, `AppStartup`, `PerformanceOptimizer`, `ScrollBehaviorManager`)
-- Method names: camelCase (`loadData`, `saveData`, `renderTeams`, `selectTeam`, `handleGameSubmit`, `initializeAuth`)
-- Property names: camelCase (`currentTeam`, `currentGame`, `currentPeriod`, `isAuthenticated`, `isMobile`)
-- Constants: ALL_CAPS for immutable values (`CACHE_NAME`, `STATIC_CACHE_URLS`, `DYNAMIC_CACHE_NAME`)
-- Event handlers: camelCase starting with "on" or "handle" (`onAuthStateChanged`, `handleCreateTeam`, `handleGoogleSignIn`)
-- DOM element IDs: kebab-case (`team-card`, `field-view`, `game-timer`, `user-icon`, `createTeamBtn`)
+- camelCase (e.g., `handleLogin()`, `renderField()`, `validateInput()`, `saveTeamToLocalStorage()`)
+- Async functions use `async` keyword (e.g., `async init()`, `async saveTeam()`)
+- Event handlers prefixed with `handle` (e.g., `handleLogin()`, `handlePlayerSelection()`)
+- Render functions prefixed with `render` (e.g., `renderField()`, `renderTeams()`, `renderTable()`)
+- Getter/utility functions use descriptive names (e.g., `detectMobileDevice()`, `calculateStats()`)
 
-**HTML Attributes:**
+**Variables:**
 
-- Data attributes: lowercase kebab-case (`data-team-id`, `data-player-id`, `data-position`)
-- Classes: lowercase kebab-case (`.team-card`, `.active-team`, `.desktop-only`, `.mobile-only`, `.btn-primary`)
-- IDs: kebab-case (`#teamsList`, `#fieldTab`, `#gameTimer`)
+- camelCase for local and global variables (e.g., `currentTeam`, `gameTimer`, `isAuthenticated`)
+- `this.propertyName` for instance properties (e.g., `this.teams`, `this.currentGame`)
+- Boolean flags prefixed with `is` or `has` (e.g., `isAuthenticated`, `isRunning`, `hasValidation`)
+- Constants in UPPERCASE_WITH_UNDERSCORES (e.g., `CACHE_NAME`, `DYNAMIC_CACHE_NAME`)
+
+**DOM Elements:**
+
+- camelCase IDs matching functionality (e.g., `teamsTab`, `fieldTab`, `playerModal`, `gameOpponent`)
+- CSS classes use kebab-case for component structure (e.g., `modal-content`, `form-group`, `nav-item`)
+- Data attributes for element lookup (e.g., `data-tab`, `data-position`, `data-player-id`)
+
+**HTML Structure:**
+
+- Semantic HTML5 elements where possible
+- Main app container: `<div id="app-root">`
+- Tabs/sections: Each major view has `<div id="[name]Tab">` container
+- Modals: Pattern `<div id="[name]Modal" class="modal">`
+- Forms: Pattern `<form id="[name]Form" class="form">`
 
 ## Where to Add New Code
 
-**New Feature (e.g., player statistics tracking):**
+**New Feature (Team/Game-related):**
+- Primary code: Add methods to `SoccerApp` class in `app.js`
+- Organize under relevant section comments (e.g., `// ===== GAME MANAGEMENT =====`)
+- Templates: Add HTML to appropriate modal or tab in `index.html`
+- Styling: Add CSS classes and rules to `styles.css`
+- Example: To add goal tracking, add methods in app.js game section, add UI in gameTab, add styles for goal counter
 
-- Primary code: Add methods to `SoccerApp` class in `app.js` (e.g., `calculatePlayerStats()`, `renderPlayerStats()`)
-- Data storage: Add fields to team/game objects and persist via `saveData()` (existing path)
-- Validation: Add validation rules to `SecurityUtils.inputValidationRules` in `security-utils.js`
-- Firebase: Add Firestore collection/methods to `FirebaseService` in `firebase-service.js` if cloud sync needed
-- UI: Add HTML sections to `index.html` and corresponding CSS to `styles.css`
-- Error handling: Use existing `ErrorHandler` via `window.errorHandler.handleError()`
+**New Authentication Method:**
+- Primary code: Add method to `FirebaseService` class in `firebase-service.js`
+- Pattern: Follow existing methods (try/catch, return object with `{ success, user/error }`)
+- UI: Add form/button to authentication section in `index.html`
+- Integration: Call from `SoccerApp` authentication methods
 
-**New Component/Module (e.g., team roster editor):**
+**New Data Model:**
+- Database: Add Firestore collection queries to `FirebaseService`
+- Methods: `async save[Model]()`, `async get[Models]()`, `async delete[Model]()`
+- Firestore: Update `firestore.rules` with security rules for new collection
+- Indexes: Add composite indexes to `firestore.indexes.json` if querying multiple fields
 
-- Implementation: Create new class in `app.js` or as helper object (pattern: avoid separate files to maintain monolithic structure)
-- Example: `RosterEditor` class would live in `app.js` with methods like `initializeRosterEditor()`, `renderRoster()`, `attachRosterListeners()`
-- Integration: Instantiate in `SoccerApp.init()` or on-demand when feature is accessed
-- State: Store roster state in `SoccerApp` instance (e.g., `this.currentRoster = null`)
-- Events: Register event listeners in `setupEventListeners()` method
+**New Utility/Service:**
+- Location: Create new JavaScript class file or add to existing service file
+- Pattern: Class with initialization and public methods
+- Export: Create global instance in index.html script tag (e.g., `window.newService = new NewService()`)
+- Registration: Add error handler initialization if applicable
 
-**Utilities/Helpers (e.g., player position validator):**
+**New Mobile Interaction:**
+- Location: Add methods to `MobileInteractions` class in `app.js` (lines 4549-4932)
+- Pattern: Check `this.isMobile` before initialization
+- Setup: Add initialization call in `initializeMobileInteractions()` method
+- Testing: Verify with device width <= 1024px and touch capability
 
-- Shared helpers: Add to `SecurityUtils` in `security-utils.js` for validation/security-related
-- Add to `SoccerApp` as static/instance methods for application logic
-- Avoid creating separate utility files to maintain minimal file structure
-- Example: Add `validatePlayerPosition(position)` method to `SecurityUtils` class
+**New UI Component:**
+- HTML: Add template in `index.html` (modal, dialog, or in-page element)
+- CSS: Add component classes and responsive rules to `styles.css`
+- JavaScript: Add render method to `SoccerApp` class
+- Event Handlers: Wire up via `addEventListener` in `setupEventListeners()`
 
-**New View/Tab:**
-
-- HTML: Add new `<div class="tab-content" id="newTab">` to `index.html` after existing tabs
-- Styling: Add CSS rules to `styles.css` prefixed with relevant class names
-- Rendering: Add `renderNewTab()` method to `SoccerApp` class
-- Navigation: Register tab in `initializeNavigation()` and `switchTab()` methods
-- Event listeners: Add in `setupEventListeners()` method
-
-**Mobile-specific Feature:**
-
-- Detection: Use `this.isMobile`, `this.isDesktop`, `this.isTouch` properties in `SoccerApp`
-- CSS: Use `@media (max-width: 1024px)` for mobile, `@media (min-width: 1025px)` for desktop
-- Interaction: Add to `MobileInteractions` class for touch/gesture handling
-- Fallback: Always provide desktop equivalent to avoid "desktop-only features" breaking on mobile
-
-**Authentication/User-specific:**
-
-- Add methods to `FirebaseService` in `firebase-service.js`
-- Ensure user check: `if (window.firebaseService && window.firebaseService.isAuthenticated())`
-- Always provide localStorage fallback in `SoccerApp` methods
-- Store in Firestore under `users/{userId}` collections
-
-**State Management Decision:**
-
-- Small feature state: Store in `SoccerApp` instance properties (pattern used throughout)
-- Large complex state: Could add separate state object as property, but avoid if possible
-- Temporary UI state (modal open, loading): Store in component-local variables or data attributes
-- Persistent state: Always go through `saveData()` which handles Firebase + localStorage
+**Configuration/Constants:**
+- Environment-specific: Add to `config.js` or `production-config.js`
+- Feature flags: Add to `getFeatureFlags()` method in `Config` class
+- Validation rules: Add to `inputValidationRules` in `SecurityUtils` class
 
 ## Special Directories
 
-**.git/:**
-- Purpose: Git version control metadata
-- Generated: Yes (by git)
-- Committed: N/A (metadata)
+**icons/ Directory:**
+- Purpose: Contains SVG and PNG icon assets for the application
+- Generated: No (manually created)
+- Committed: Yes (tracked in git)
+- Usage: Referenced in HTML for favicon, Apple touch icons, PWA manifest
 
-**.planning/:**
-- Purpose: Planning and analysis documents generated by `/gsd:map-codebase` and `/gsd:plan-phase`
-- Contains: ARCHITECTURE.md, STRUCTURE.md, CONVENTIONS.md, TESTING.md, CONCERNS.md
-- Generated: Yes (by GSD orchestrator)
-- Committed: Yes (for team collaboration)
+**.planning/ Directory:**
+- Purpose: GSD codebase analysis and planning documents
+- Generated: Yes (created by GSD commands)
+- Committed: Yes (documentation artifacts)
+- Structure: `.planning/codebase/` contains analysis docs (ARCHITECTURE.md, STRUCTURE.md, etc.)
 
-**icons/:**
-- Purpose: SVG icon assets for PWA and UI
-- Contains: Icon SVG files for different resolutions
-- Generated: No
-- Committed: Yes (source icons)
+**.git/ Directory:**
+- Purpose: Git version control metadata and history
+- Generated: Yes (created by git init)
+- Committed: No (internal git files)
 
-**node_modules/ (if present):**
-- Purpose: NPM dependencies (if any)
-- Generated: Yes (by npm install)
-- Committed: No (.gitignore excludes)
+## State Management
+
+**Global State Instance:**
+- Created: `window.app` (single instance of `SoccerApp` class)
+- Initialization: Created in `DOMContentLoaded` listener
+- Scope: Available to all inline event handlers in HTML (e.g., `onclick="app.handleLogin()"`)
+
+**Primary State Variables in SoccerApp:**
+- `this.teams` - Array of all teams for current user
+- `this.currentTeam` - Currently selected team object
+- `this.currentGame` - Game in progress (null if not active)
+- `this.currentPeriod` - Current game period (1-based index)
+- `this.currentView` - 'field' or 'table' view for lineup editing
+- `this.isAuthenticated` - Boolean indicating user login status
+- `this.gameTimer` - Object with timer state and notifications
+- `this.isMobile` - Boolean for mobile device detection
+- `this.isDesktop` - Boolean for desktop device detection
+
+**Persistent State Storage:**
+- localStorage: Team IDs, game IDs, last viewed team/game (for session recovery)
+- Firestore: All team and game data, user profile (single source of truth)
+- IndexedDB: Offline data queue (managed by service worker)
+- Session: Authentication tokens (managed by Firebase SDK)
+
+## Module Dependencies
+
+**Dependency Graph:**
+
+```
+index.html (entry point)
+├── config.js → environment detection + Firebase SDK config
+├── production-config.js → overrides config.js
+├── logger.js → logging utility
+├── security-utils.js → validation + rate limiting
+├── error-handler.js → global error handling
+├── Firebase SDK (v9 compat)
+│   ├── firebase-app
+│   ├── firebase-auth
+│   ├── firebase-firestore
+│   └── firebase-analytics
+├── firebase-service.js → Firebase wrapper
+│   └── depends on: error-handler, security-utils, logger
+└── app.js → main application
+    ├── depends on: config, logger, security-utils, error-handler
+    ├── depends on: firebase-service
+    └── contains: SoccerApp, MobileInteractions, ScrollBehaviorManager, PerformanceOptimizer, AppStartup, PWAInstallManager
+```
+
+**Load Order Critical Path:**
+
+1. config.js must load before Firebase SDK to provide configuration
+2. logger.js can load anytime (no dependencies)
+3. security-utils.js before error-handler (for validation)
+4. error-handler.js before app.js (for error catching)
+5. Firebase SDK must initialize before firebase-service.js
+6. firebase-service.js must load before app.js (app.js creates FirebaseService)
+7. app.js last (depends on everything)
 
 ---
 
-*Structure analysis: 2026-02-13*
+*Structure analysis: 2026-02-28*

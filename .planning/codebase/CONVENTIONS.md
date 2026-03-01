@@ -1,296 +1,314 @@
 # Coding Conventions
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-28
 
 ## Naming Patterns
 
 **Files:**
-- Lowercase with hyphens for utility/service files: `error-handler.js`, `firebase-service.js`, `security-utils.js`
-- PascalCase for main app file (legacy): `app.js` (contains `SoccerApp` class)
-- Descriptive names reflecting content purpose
+- Lowercase with hyphens for compound names: `error-handler.js`, `firebase-service.js`, `security-utils.js`
+- Single-word files lowercase: `app.js`, `config.js`, `logger.js`, `sw.js`
+- HTML file is `index.html`
+- CSS file is `styles.css`
 
 **Classes:**
-- PascalCase: `SoccerApp`, `ErrorHandler`, `FirebaseService`, `SecurityUtils`, `Config`
-- Instantiated as global window properties: `window.appConfig`, `window.secureLogger`, `window.firebaseService`
-
-**Methods:**
-- camelCase: `detectMobileDevice()`, `setupGlobalErrorHandling()`, `validateInput()`, `handleError()`
-- Descriptive prefixes for intent: `setup*` for initialization, `handle*` for event handlers, `get*` for getters, `is*` for boolean checks
-- Example: `isExtensionError()`, `checkRateLimit()`, `preventXSS()`
-
-**Variables:**
-- camelCase: `isAuthenticated`, `currentTeam`, `draggedPlayer`, `errorQueue`
-- Constants as properties on objects or in config maps with descriptive keys
-- Example: `this.maxRequestsPerMinute`, `this.maxErrors`, `this.formationDefinitions`
+- PascalCase for all class names: `Config`, `FirebaseService`, `ErrorHandler`, `SecurityUtils`, `SoccerApp`
+- Classes use constructor-based initialization
 
 **Functions:**
-- Declared as class methods within classes
-- Arrow functions used in event handlers and callbacks: `window.addEventListener('error', (event) => { ... })`
-- Standalone utility functions rare; prefer class methods
-- Example: `function isExtensionError(message) { ... }` - only for shared validation logic
+- camelCase for all function names: `initializeAuth()`, `setupEventListeners()`, `detectMobileDevice()`, `handleError()`
+- Methods prefixed with action verbs: `get*`, `set*`, `create*`, `delete*`, `is*`, `handle*`, `setup*`, `initialize*`
+- Async functions marked with `async` keyword and use `await` for promises
+- Arrow functions used in event listeners and callbacks
 
-**Properties/Fields:**
-- camelCase: `this.teams`, `this.currentGame`, `this.isMobile`, `this.gameTimer`
-- Grouped by concern with comment sections: authentication, game state, device detection
-- Example grouping:
-  ```javascript
-  this.gameTimer = {
-      isRunning: false,
-      startTime: null,
-      elapsedTime: 0
-  };
-  ```
+**Variables:**
+- camelCase for all variable names: `currentUser`, `isAuthenticated`, `draggedPlayer`, `gameTimer`, `errorQueue`
+- Boolean variables prefixed with `is`, `has`, `can`, `should`: `isDesktop`, `isMobile`, `isAuthenticated`, `isInitializing`
+- Constants use camelCase (not SCREAMING_SNAKE_CASE): `maxErrors`, `maxRequestsPerMinute`
+- Private variables/methods prefixed with underscore: Not currently used; all properties are public
+
+**DOM Elements:**
+- camelCase for element references: `authPage`, `appContainer`, `userMenu`, `signInForm`
+- ID attributes in HTML use camelCase: `authPage`, `userMenu`, `loginTabBtn`
+- Data attributes use kebab-case: `data-tab="signin"`, `data-position`, `data-team-id`
+- Class names use kebab-case: `.auth-modal`, `.mobile-device`, `.desktop-device`, `.touch-device`
+
+**Objects and Data:**
+- camelCase for property names: `userId`, `teamId`, `gameId`, `displayName`, `createdAt`, `updatedAt`
+- Consistent key naming across all objects: all timestamps use `createdAt` and `updatedAt`
 
 ## Code Style
 
 **Formatting:**
-- No explicit formatter config found (no .prettierrc, biome.json, etc.)
-- 2-space or 4-space indentation observed in different files (inconsistent)
-- Semicolons: Generally present at statement ends
-- String quotes: Mix of single and double quotes observed
-- Template literals used for string interpolation: `${variable}`
+- No linter configured (no ESLint, Prettier, or Biome)
+- Manual formatting observed:
+  - 4 spaces for indentation (consistent in all files)
+  - Opening braces on same line: `function() { ... }`
+  - Space before opening brace: `if (condition) {`
+  - No semicolons at end of lines (some statements omit them)
+  - Line length varies, typically 80-120 characters
 
-**Linting:**
-- No ESLint config file (.eslintrc*) found
-- No linting framework detected
-- Code follows basic JavaScript style conventions by convention rather than automation
+**Spacing:**
+- Single blank line between method definitions
+- Double blank lines between major sections (marked with `// ===== SECTION NAME =====`)
+- Spaces around operators: `a === b`, `a || b`, `a && b`
+- No space after function name in declarations: `function name()`, not `function name ()`
+- Space in method calls for clarity: `forEach((item) => ...)`, `filter((x) => ...)`
 
-**Max Line Length:**
-- Lines vary in length, no strict limit observed
-- Range from 80 to 150+ characters
+**Quotes:**
+- Single quotes for strings: `'development'`, `'teams'`, `'users'`
+- Template literals for interpolation: `` `${variable}` ``
+- Backticks used for multi-line strings in HTML generation
 
-**Bracket Style:**
-- Opening brace on same line: `if (condition) {`
-- Closing brace on own line at block end
-- Ternary operators allowed inline: `this.isMobile ? 'mobile-device' : 'desktop-device'`
+## Section Organization
 
-## Import Organization
+All large files are organized with section headers using format:
+```javascript
+// ===== SECTION_NAME =====
+```
 
-**Script Loading Order (in index.html):**
-1. Early console suppression (inline in HTML)
-2. Configuration: `config.js`
-3. Production mode: `production-config.js`
-4. Logging: `logger.js`
-5. Security: `security-utils.js`
-6. Error handling: `error-handler.js`
-7. Firebase SDK (external CDN)
-8. Firebase initialization (inline script)
-9. Service layer: `firebase-service.js`
-10. Main app: `app.js`
+Examples from `app.js`:
+- `// ===== AUTHENTICATION =====`
+- `// ===== DATA PERSISTENCE =====`
+- `// ===== EVENT LISTENERS =====`
+- `// ===== GAME TIMER FUNCTIONALITY =====`
+- `// ===== HISTORY FUNCTIONALITY =====`
+
+Examples from `firebase-service.js`:
+- `// ===== AUTHENTICATION =====`
+- `// ===== USER PROFILE =====`
+- `// ===== TEAM MANAGEMENT =====`
+- `// ===== REAL-TIME SYNC =====`
+
+## Import/Script Organization
+
+**Script Loading Order (from index.html):**
+1. Configuration files first (`config.js`, `production-config.js`)
+2. Utilities (`logger.js`, `security-utils.js`)
+3. Error handler (`error-handler.js`)
+4. External services (`firebase-*.js`)
+5. Main application (`app.js`)
+6. Service worker registration script
 
 **Global Namespace:**
-- All major services attached to `window` object for global access
-- Examples: `window.appConfig`, `window.firebaseService`, `window.errorHandler`, `window.secureLogger`, `window.securityUtils`
-- No module system (CommonJS/ES6 modules) used
-- Concatenated scripts approach for deployment
-
-**Dependencies:**
-- Firebase SDK v9 (compat mode): `firebase-app-compat`, `firebase-auth-compat`, `firebase-firestore-compat`
-- No npm packages or build tooling detected
-- Vanilla JavaScript with Firebase library only
+- All modules attach to `window` object: `window.config`, `window.logger`, `window.firebaseService`, `window.errorHandler`, `window.securityUtils`
+- Services initialized as singletons: `window.appConfig = new Config()`, `window.errorHandler = new ErrorHandler()`
+- No module system (no imports/exports); relies on script loading order
 
 ## Error Handling
 
-**Try-Catch Pattern:**
-- Used in service methods for database operations: `firebase-service.js` has 15+ try-catch blocks
-- Used in critical initialization paths: `config.js`, `error-handler.js`
-- Pattern in `FirebaseService` methods:
-  ```javascript
-  async signInWithEmail(email, password) {
-      try {
-          const userCredential = await this.auth.signInWithEmailAndPassword(email, password);
-          return { success: true, user: userCredential.user };
-      } catch (error) {
-          return { success: false, error: error.message };
-      }
-  }
-  ```
+**Pattern: Try-Catch with Result Objects**
+```javascript
+async signInWithEmail(email, password) {
+    try {
+        const userCredential = await this.auth.signInWithEmailAndPassword(email, password);
+        return { success: true, user: userCredential.user };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+}
+```
 
-**Return Objects for Error Information:**
-- Async methods return object with `success` boolean and error/data properties
-- Pattern: `{ success: true, user: ... }` or `{ success: false, error: error.message }`
-- No error throwing across service boundaries; errors returned in response object
+**Pattern: Try-Catch with Error Reporting**
+```javascript
+async saveTeam(teamData) {
+    if (!this.currentUser) throw new Error('User not authenticated');
 
-**Global Error Handlers:**
-- `window.addEventListener('error', ...)` - catches uncaught JavaScript errors
-- `window.addEventListener('unhandledrejection', ...)` - catches unhandled promise rejections
-- Browser extension error suppression: filters out known extension-related errors
-- Console override: `console.error`, `console.warn`, `console.log` wrapped to filter extension messages
+    try {
+        // ... operation
+    } catch (error) {
+        console.error('Error saving team:', error);
+        if (window.errorHandler) {
+            window.errorHandler.reportCustomError('Data Loss Error',
+                'Failed to save team data', { error: error.message });
+        }
+        throw error;
+    }
+}
+```
 
-**Error Reporting:**
-- Centralized in `ErrorHandler` class (`error-handler.js`)
-- Errors enriched with context: timestamp, userAgent, URL, environment
-- Stored in localStorage (limited to 50 errors) for debugging
-- User-friendly messages shown for critical errors (network, auth, data loss)
-- Toast notifications for non-critical errors
+**Pattern: Silent Failures with Fallback**
+```javascript
+async getTeams() {
+    if (!this.currentUser) return [];
 
-**Error Prevention:**
-- Input validation in `SecurityUtils.validateInput()` before data operations
-- Rate limiting with `checkRateLimit()` to prevent abuse
-- CSRF token generation and validation available
-- XSS prevention with `preventXSS()` method
+    try {
+        // ... query
+        return teams;
+    } catch (error) {
+        console.error('Error getting teams:', error);
+        return [];  // Silent fallback to empty array
+    }
+}
+```
+
+**Error Handler Class**: Comprehensive error handling via `window.errorHandler`:
+- Catches unhandled JavaScript errors
+- Catches unhandled promise rejections
+- Catches network errors (fetch interception)
+- Distinguishes between critical and non-critical errors
+- Shows error toasts or modals based on error type
+- Reports errors to localStorage for debugging
+- Suppresses errors during app initialization
 
 ## Logging
 
-**Framework:** Custom `window.secureLogger` object (minimal implementation)
+**Framework:** Uses custom logger object `window.secureLogger`
 
-**Available Methods:**
-- `debug(...args)` - logs if not in production
-- `info(...args)` - logs if not in production
-- `warn(...args)` - always logs
-- `error(...args)` - always logs
-- `success(message, data)` - logs if not in production
+**Levels:**
+- `.debug()` - Only logs in development
+- `.info()` - Only logs in development
+- `.warn()` - Always logs
+- `.error()` - Always logs
+- `.success()` - Only logs in development
 
-**Logging Patterns:**
-- Conditional on production mode: `window.PRODUCTION_MODE` flag
-- Console methods wrapped with log level prefix: `[DEBUG]`, `[INFO]`, `[WARN]`, `[ERROR]`, `[SUCCESS]`
-- Firebase service logs connection retries: `console.log('Firebase auth not ready, retrying...')`
-- Error handler logs captured errors in development: `console.error('Error captured:', enrichedError)`
-- Direct console calls also present throughout: `console.error()`, `console.log()`, `console.warn()`
+**Usage:** Logging prefixed with level markers:
+```javascript
+console.log('[DEBUG]', ...args);
+console.warn('[WARN]', ...args);
+```
 
-**When to Log:**
-- Service initialization (Firebase ready state)
-- Authentication state changes (user signed in/out)
-- Error capture and reporting
-- Non-critical informational events in development only
-
-**No Logging Libraries:**
-- No winston, bunyan, or pino
-- No structured logging format
-- Basic string concatenation for message construction
+**Production Behavior:**
+- Debug and info calls suppressed when `window.PRODUCTION_MODE` is true
+- Warnings and errors always visible
+- Most console.log calls filtered through custom wrapper to suppress extension errors
 
 ## Comments
 
-**When to Comment:**
-- Section headers with banner format:
-  ```javascript
-  // ===== DEVICE DETECTION FOR MOBILE VS DESKTOP PROTECTION =====
-  // ===== AUTHENTICATION =====
-  ```
-- Explanation of non-obvious intent or workarounds
-- Example: `// Don't show errors during app initialization` before conditional check
-- Disable production features with explanatory comments:
-  ```javascript
-  // Production security hardening - TEMPORARILY DISABLED
-  // Will re-enable after app is working properly
-  ```
+**Section Markers:**
+Comments used to divide code into logical sections:
+```javascript
+// ===== AUTHENTICATION =====
+// ===== DATA PERSISTENCE =====
+// ===== EVENT LISTENERS =====
+```
 
-**Comment Style:**
-- Single-line comments with `//`
-- No multi-line block comments observed
-- Comments on own line before code block
-- Inline comments used sparingly
+**Inline Comments:**
+- Comment explains non-obvious logic: `// Match CSS breakpoint`, `// YYYY-MM-DD format`, `// Prevent error spam`
+- Comments placed above the code they describe, not to the right
 
-**JSDoc/TSDoc:**
-- Minimal usage observed
-- `firebase-service.js` has single JSDoc block at top:
-  ```javascript
-  /**
-   * Firebase Service Layer
-   * Handles authentication, data storage, and real-time sync
-   */
-  ```
-- No method-level JSDoc documentation found
-- No TypeScript type annotations (vanilla JavaScript)
+**JSDoc:**
+Minimal JSDoc usage observed:
+```javascript
+/**
+ * Firebase Service Layer
+ * Handles authentication, data storage, and real-time sync
+ */
+class FirebaseService { ... }
+
+/**
+ * Security Utilities for Production
+ * Input validation, sanitization, and rate limiting
+ */
+class SecurityUtils { ... }
+```
+
+Only used for file-level documentation, not for individual functions.
+
+**No Function JSDoc:**
+Individual functions generally lack JSDoc. Pattern:
+```javascript
+async signInWithEmail(email, password) {
+    // No JSDoc - purpose is clear from name
+    try { ... }
+}
+```
 
 ## Function Design
 
-**Size Guidelines:**
-- Small to medium functions preferred
-- `SoccerApp` class contains ~80 methods ranging from 5 to 50+ lines
-- Methods under 30 lines most common
-- Some UI rendering methods exceed 50 lines
+**Size:**
+- Methods typically 5-40 lines
+- Some larger methods: `init()` ~50 lines, `handleError()` ~40 lines
+- Large methods (>100 lines) reserved for single-responsibility operations
 
 **Parameters:**
-- Typically 0-2 parameters per method
-- Optional parameters use default values: `addPlayerRow(playerName = '', selectedPositions = [])`
-- Event handlers receive `event` as single parameter
-- Destructuring not heavily used; simple parameter passing
+- Async functions prefer parameter objects for configuration: `async saveTeam(teamData)`
+- Simple getters take no parameters: `getCurrentUser()`, `isAuthenticated()`
+- Event handlers passed as callbacks: `addEventListener('click', (e) => { ... })`
 
 **Return Values:**
-- Service methods return objects for error handling: `{ success: boolean, data?: any, error?: string }`
-- Validation methods return detailed objects: `{ valid: boolean, sanitized?: string, error?: string }`
-- UI methods often return `null` or undefined
-- Callback-based event handlers typically return nothing
-- Setter methods don't return values
-
-**Async/Await:**
-- Promise-based async operations use `async/await` throughout
-- Example from `FirebaseService`:
-  ```javascript
-  async signInWithEmail(email, password) {
-      try {
-          const userCredential = await this.auth.signInWithEmailAndPassword(email, password);
-          return { success: true, user: userCredential.user };
-      } catch (error) {
-          return { success: false, error: error.message };
-      }
-  }
-  ```
-- No `.then().catch()` chains in service code
-- Single promise rejection handler for unhandled rejections globally
+- Async functions return result objects: `{ success: true, user: ... }` or `{ success: false, error: ... }`
+- Query functions return arrays or null: `getTeams()` returns array, `getCurrentGame()` returns object or null
+- Falsy returns on error: many functions return `[]` or `null` on failure (silent failures)
+- Boolean checks: `isAuthenticated()` returns boolean, `isDevelopment()` returns boolean
 
 ## Module Design
 
-**Class-Based Architecture:**
-- Main app logic: `class SoccerApp` in `app.js`
-- Service layer: `class FirebaseService`, `class Config`, `class ErrorHandler`, `class SecurityUtils`
-- ~6 classes total across codebase
-
 **Exports:**
-- Global window object instantiation pattern
-- Example: `window.appConfig = new Config();`
-- No module.exports, CommonJS, or ES6 exports
-- Direct global assignment for access
+All modules export via window assignment:
+```javascript
+window.appConfig = new Config();
+window.errorHandler = new ErrorHandler();
+window.securityUtils = new SecurityUtils();
+window.firebaseService = new FirebaseService();
+```
+
+**Instance Pattern:**
+Each service creates exactly one global instance. No factory functions or class factories used.
+
+**Dependencies:**
+Services access other services via window globals:
+```javascript
+if (window.errorHandler) {
+    window.errorHandler.reportCustomError(...);
+}
+```
+
+Defensive checks used since service may not be initialized yet.
 
 **Initialization Order:**
-- Classes instantiated immediately on script load when in global scope
-- `SoccerApp` instantiated at end of `app.js`, calls `.init()` when DOM ready
-- Firebase service subscribes to auth state in constructor
-- Error handler sets up listeners in constructor
+Scripts loaded in sequence in HTML; each service depends only on services loaded before it.
 
-**Barrel Files:**
-- Not used (no module system)
-- Scripts loaded directly in `index.html` in dependency order
+## Defensive Programming
 
-**Global State Management:**
-- Main app state in `SoccerApp` instance: `window.app`
-- Service state: `window.firebaseService`, `window.appConfig`, `window.securityUtils`
-- Shared data via direct property access: `this.currentTeam`, `this.teams`, `this.gameTimer`
-- No state management library (Redux, Vuex, etc.)
+**Null Checks:**
+Extensive use of optional chaining and defensive checks:
+```javascript
+const user = event.detail || window.firebaseService?.getCurrentUser();
+const currentUser = window.firebaseService?.isAuthenticated() ? ... : null;
+```
 
-## Environment Handling
+**Guard Clauses:**
+Methods validate preconditions early:
+```javascript
+async saveTeam(teamData) {
+    if (!this.currentUser) throw new Error('User not authenticated');
+    // ... rest of implementation
+}
+```
 
-**Configuration:**
-- `Config` class detects environment by hostname
-- Development: localhost, 127.0.0.1
-- Staging: hostname includes 'staging' or 'test'
-- Production: GitHub Pages or custom domain
+**Delayed Initialization:**
+Services check readiness before use:
+```javascript
+if (!window.firebaseService || !window.firebaseAuth || !window.firebaseDb) {
+    setTimeout(() => this.initializeAuth(), 200);
+    return;
+}
+```
 
-**Feature Flags:**
-- `config.getFeatureFlags()` returns environment-specific settings
-- Development: debugLogging=true, errorReporting=true, devTools=true
-- Production: debugLogging=false, errorReporting=true, devTools=false
+## Browser Compatibility
 
-**Build Mode:**
-- `window.PRODUCTION_MODE` flag controls logger behavior
-- Set via `production-config.js`
+**Extension Error Suppression:**
+Custom console override filters out browser extension errors:
+```javascript
+function isExtensionError(message) {
+    const extensionPatterns = [
+        'chrome-extension://',
+        'net::ERR_FILE_NOT_FOUND',
+        'completion_list.html',
+        // ... more patterns
+    ];
+    return extensionPatterns.some(pattern => message.includes(pattern));
+}
+```
 
-## Validation & Sanitization
-
-**Input Validation:**
-- `SecurityUtils.validateInput(value, type)` validates by predefined rules
-- Rules per type (teamName, playerName, email, gameNote):
-  - maxLength check
-  - regex pattern validation
-  - required field check
-- Returns: `{ valid: boolean, sanitized: string, error: string }`
-
-**Sanitization:**
-- HTML entity escaping: `replace /&/g, '&amp;'` etc.
-- XSS prevention: `SecurityUtils.preventXSS()` uses textContent approach
-- Type-specific sanitization (email lowercase, removes dangerous scripts)
+**Mobile Detection:**
+Device capability detection rather than user agent sniffing:
+```javascript
+const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const smallerDimension = Math.min(window.innerWidth, window.innerHeight);
+const isSmallScreen = smallerDimension <= 1024;
+```
 
 ---
 
-*Convention analysis: 2026-02-13*
+*Convention analysis: 2026-02-28*

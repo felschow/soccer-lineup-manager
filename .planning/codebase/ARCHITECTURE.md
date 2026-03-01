@@ -1,223 +1,292 @@
 # Architecture
 
-**Analysis Date:** 2026-02-13
+**Analysis Date:** 2026-02-28
 
 ## Pattern Overview
 
-**Overall:** Single-Page Application (SPA) with monolithic architecture and service-based data layer
+**Overall:** Monolithic single-page application (SPA) with modular layer separation
 
 **Key Characteristics:**
-- Vanilla JavaScript (no framework) with class-based application state management
-- Client-side rendering with DOM manipulation patterns
-- Cloud-first architecture with localStorage fallback for offline support
-- Progressive Web App (PWA) with service worker caching
-- Event-driven UI updates tied to data state changes
+- Single HTML file (`index.html`) serving the entire application
+- Class-based object-oriented architecture with global state management
+- Direct DOM manipulation without virtual DOM
+- Firebase backend for authentication, data persistence, and real-time sync
+- Service-oriented modules for cross-cutting concerns (auth, errors, logging, security)
+- Progressive Web App (PWA) architecture with service worker caching
 
 ## Layers
 
 **Presentation Layer:**
-- Purpose: DOM rendering and user interaction handling
-- Location: `index.html`, `styles.css`, and render methods in `app.js`
-- Contains: HTML templates, CSS styling, event listeners
-- Depends on: Application state (teams, currentGame, etc.)
-- Used by: User interactions (clicks, form submissions)
+- Purpose: Render UI and handle user interactions
+- Location: `index.html`, `styles.css`, DOM event listeners in `app.js`
+- Contains: HTML templates, CSS styling, DOM queries and manipulation, UI state management
+- Depends on: Application Logic layer
+- Used by: End users via browser
 
-**Application State & Logic Layer:**
-- Purpose: Core business logic for soccer team management, game tracking, and authentication
-- Location: `SoccerApp` class in `app.js` (lines 74+), `MobileInteractions` class (4549), `PWAInstallManager` class (5201), `AppStartup` class (5051)
-- Contains: Team management, game logic, player positioning, formation definitions, game timer, authentication state
-- Depends on: Data persistence layer, external services
-- Used by: Presentation layer for rendering and user interactions
+**Application Logic Layer:**
+- Purpose: Orchestrate business logic, manage game state, and coordinate features
+- Location: `app.js` (main SoccerApp class) and supporting helper classes
+- Contains: Team management, game management, lineup management, timer logic, view management
+- Depends on: Data Access layer, Error handling, Security, Logger
+- Used by: Presentation layer
 
-**Data Persistence Layer:**
-- Purpose: Abstract data storage with cloud-first approach and localStorage fallback
-- Location: `firebase-service.js` for Firebase operations, methods in `app.js` for localStorage
-- Contains: CRUD operations for teams and games, user profile management, real-time authentication
-- Depends on: Firebase SDK, localStorage API
-- Used by: Application state layer for data load/save operations
+**Data Access Layer:**
+- Purpose: Abstract database operations and provide service interfaces
+- Location: `firebase-service.js` (FirebaseService class)
+- Contains: Authentication, team CRUD operations, game CRUD operations, data persistence
+- Depends on: Firebase SDK, Security utilities
+- Used by: Application Logic layer
 
-**Service Layer:**
-- Purpose: Cross-cutting concerns and external integrations
-- Location: `firebase-service.js` (Firebase integration), `error-handler.js` (error management), `security-utils.js` (validation/sanitization), `logger.js` (logging)
-- Contains: Authentication, data validation, error reporting, security utilities
-- Depends on: Firebase SDK, browser APIs
-- Used by: Application layer and data persistence layer
-
-**Configuration & Initialization:**
-- Purpose: Environment-specific settings, feature flags, and app bootstrap
-- Location: `config.js` (environment detection), `production-config.js`, `sw.js` (service worker)
-- Contains: Firebase configuration injection, feature flags, PWA caching strategy
-- Depends on: Environment detection (hostname)
-- Used by: All layers during initialization
+**Infrastructure/Support Layer:**
+- Purpose: Provide cross-cutting concerns and utilities
+- Location: `config.js`, `error-handler.js`, `logger.js`, `security-utils.js`, `sw.js`
+- Contains: Configuration management, error handling, logging, input validation, rate limiting
+- Depends on: Nothing (foundation layer)
+- Used by: All layers
 
 ## Data Flow
 
-**Team Creation & Display:**
+**User Authentication:**
 
-1. User clicks "Create New Team" button
-2. Form submission triggers `handleCreateTeam()` in `app.js`
-3. Validation via `SecurityUtils.validateInput()` in `security-utils.js`
-4. Team object created and added to `this.teams` array
-5. `saveData()` persists to Firebase (authenticated) or localStorage (fallback)
-6. `renderTeams()` regenerates DOM with updated team list
-7. Event listeners reattached via `attachTeamEventListeners()`
+1. User submits email/password or initiates Google OAuth in `index.html` form
+2. `SoccerApp.handleLogin()` or `handleGoogleLogin()` receives user credentials
+3. Calls `FirebaseService.signInWithEmail()` or `signInWithGoogle()`
+4. Firebase SDK authenticates with backend
+5. `FirebaseService` fires `onAuthStateChanged()` listener
+6. `SoccerApp` updates `isAuthenticated` state and calls `app.init()` to initialize UI
+7. `FirebaseService.createUserProfile()` creates or updates user document in Firestore
+8. UI transitions to main app view with team list
 
-**Game Flow:**
+**Team Management Flow:**
 
-1. User selects team and starts game
-2. `selectTeam(teamId)` sets `this.currentTeam` and loads current game
-3. `switchTab('field')` renders field view via `renderField()`
-4. Game timer initialized in `this.gameTimer` state object
-5. Player position changes saved to `this.currentGame.lineup`
-6. Period changes update `this.currentPeriod`
-7. Game completion calls `completeGame()` which archives to history
-8. `saveData()` persists game state
+1. User creates team via form in `index.html`
+2. `SoccerApp.createTeam()` validates input using `SecurityUtils.validateInput()`
+3. Calls `FirebaseService.saveTeam()` with team data
+4. FirebaseService adds metadata (userId, timestamps) and stores in Firestore
+5. Returns team ID to application logic
+6. `SoccerApp` adds team to local `this.teams` array
+7. `SoccerApp.renderTeams()` updates UI with new team
 
-**Authentication Flow:**
+**Game Lineups and Field Rendering:**
 
-1. App initialization calls `initializeAuth()` in `SoccerApp`
-2. Firebase auth listener set up in `FirebaseService.initializeAuthListener()`
-3. User email/Google sign-in triggers `FirebaseService.signInWithEmail()` or `signInWithGoogle()`
-4. User profile created automatically via `createUserProfile()`
-5. Authentication state change triggers `onUserSignedIn()` callback
-6. `loadData()` loads user-specific teams from Firebase
-7. Logout clears `this.isAuthenticated` and falls back to localStorage
+1. User selects team and starts game via form
+2. `SoccerApp.startGame()` creates game object with lineup positions
+3. User drags players onto field or selects from modal
+4. `SoccerApp.handlePlayerSelection()` or drag handlers update player positions
+5. `SoccerApp.renderField()` draws field with player assignments
+6. User completes game, calls `SoccerApp.completeGame()`
+7. `FirebaseService.saveGame()` persists complete game record with final lineup to Firestore
+
+**Data Persistence Flow:**
+
+1. Game or team is modified in memory
+2. User triggers save action (explicit or auto-save)
+3. `FirebaseService` checks `SecurityUtils.checkRateLimit()`
+4. Validates data with `SecurityUtils.validateInput()`
+5. Sends to Firestore with metadata
+6. Service worker caches static assets
+7. Background sync (IndexedDB) queues offline changes
+8. When online, syncs queued data to Firebase
 
 **State Management:**
 
-- Global state stored in `SoccerApp` instance properties: `this.teams`, `this.currentTeam`, `this.currentGame`, `this.currentPeriod`
-- Authentication state tracked in `this.isAuthenticated` with Firebase listener maintaining sync
-- UI state (active tab, view mode) in `this.currentView`
-- Component state for timer in `this.gameTimer` object
-- Mobile/device detection state in `this.isMobile`, `this.isDesktop`, `this.isTouch`
-- History viewing state in `this.isViewingHistory`, `this.historicalGame`
+- Global state lives in `SoccerApp` class instance (`window.app`)
+- State includes: `teams`, `currentTeam`, `currentGame`, `currentPeriod`, `currentView`, `gameTimer`, `isAuthenticated`
+- Local storage persists team/game IDs for quick recovery
+- Firebase Firestore is single source of truth for persistent data
+- Real-time listeners (future implementation) would sync state across tabs
 
 ## Key Abstractions
 
 **SoccerApp Class:**
-- Purpose: Central application orchestrator managing all state and operations
-- Examples: `app.js` lines 74-5365
-- Pattern: Monolithic state container with methods for each operation type
+- Purpose: Main application controller
+- Examples: `app.js` lines 74-4470
+- Pattern: Single large class with 100+ methods organized into logical sections via comments
+- Responsibilities: UI rendering, state management, event coordination, business logic
 
 **FirebaseService Class:**
-- Purpose: Firebase SDK abstraction providing unified auth and data access interface
+- Purpose: Abstract Firebase backend operations
 - Examples: `firebase-service.js`
-- Pattern: Service wrapper with promise-based async methods
-
-**SecurityUtils Class:**
-- Purpose: Input validation, sanitization, and rate limiting
-- Examples: `security-utils.js`
-- Pattern: Utility class with pure functions for validation rules
+- Pattern: Service class wrapping Firebase SDK with auth state listener
+- Provides: Authentication (email, Google), team/game CRUD, user profiles, data querying
 
 **ErrorHandler Class:**
-- Purpose: Global error capture and user-friendly error reporting
-- Examples: `error-handler.js`
-- Pattern: Singleton error interceptor with queuing and deduplication
+- Purpose: Centralized error capture and reporting
+- Examples: `error-handler.js` lines 1-170
+- Pattern: Global error handler with queue management to prevent spam
+- Captures: JavaScript errors, unhandled promises, network errors; distinguishes critical vs. non-critical
+
+**SecurityUtils Class:**
+- Purpose: Input validation and rate limiting
+- Examples: `security-utils.js`
+- Pattern: Validation rules as configuration objects with regex patterns
+- Provides: Input sanitization, rate limiting, pattern validation
 
 **MobileInteractions Class:**
-- Purpose: Mobile-specific gesture handling (pull-to-refresh, swipe navigation)
-- Examples: `app.js` lines 4549+
-- Pattern: Touch event abstraction for native mobile UX
+- Purpose: Encapsulate touch and mobile-specific behaviors
+- Examples: `app.js` lines 4549-4932
+- Pattern: Detected and initialized only on mobile devices
+- Provides: Touch ripples, haptic feedback, swipe navigation, long-press gestures
 
-**PWAInstallManager Class:**
-- Purpose: PWA installation prompts and app lifecycle management
-- Examples: `app.js` lines 5201+
-- Pattern: Browser API wrapper for install events
+**PerformanceOptimizer Class:**
+- Purpose: Optimize rendering and memory usage
+- Examples: `app.js` lines 4989-5050
+- Pattern: Debouncing, throttling, lazy loading utilities
 
 **AppStartup Class:**
-- Purpose: Orchestrate app initialization sequence with proper timing
-- Examples: `app.js` lines 5051+
-- Pattern: Initialization sequencer ensuring dependencies load in order
-
-**Config Class:**
-- Purpose: Environment detection and configuration injection
-- Examples: `config.js`
-- Pattern: Singleton configuration with feature flags
+- Purpose: Manage initialization sequence
+- Examples: `app.js` lines 5051-5119
+- Pattern: Async initialization with dependency ordering
 
 ## Entry Points
 
-**Web Application:**
-- Location: `index.html` and `app.js`
-- Triggers: Page load via browser
-- Responsibilities: Load static assets, initialize services, render initial UI
+**HTML Page Load:**
+- Location: `index.html`
+- Triggers: Browser navigates to page URL
+- Responsibilities: Render splash screen, load scripts, establish DOM structure
 
-**Service Worker:**
-- Location: `sw.js`
-- Triggers: App installation or update
-- Responsibilities: Cache management, offline support, network interception
+**Script Loading Sequence:**
+1. `config.js` - Environment detection and Firebase config
+2. `production-config.js` - Override settings for production
+3. `logger.js` - Simple logging utilities
+4. `security-utils.js` - Validation and rate limiting setup
+5. `error-handler.js` - Global error catching
+6. Firebase SDK via CDN - Cloud services
+7. `firebase-service.js` - Service layer initialization
+8. `app.js` - Main application
 
-**Firebase Integration:**
-- Location: `firebase-service.js`
-- Triggers: Authentication state changes, data persistence requests
-- Responsibilities: Sync with Firestore, manage auth state, handle real-time updates
+**DOMContentLoaded Event:**
+- Location: `app.js` lines 4474-4480
+- Triggers: When DOM is fully parsed
+- Responsibilities: Create `SoccerApp` instance and call `init()`
 
-**Initialization Sequence:**
-1. DOM loaded, inline error suppression attached (`index.html` lines 44-75)
-2. Config loaded to detect environment (`config.js`)
-3. Security utilities initialized (`security-utils.js`)
-4. Logger initialized (`logger.js`)
-5. Error handler created (`error-handler.js`)
-6. Firebase SDK scripts loaded (external CDN)
-7. `AppStartup.initializeApp()` called on DOM ready
-8. Critical resources loaded in parallel
-9. Splash screen shown during loading
-10. `SoccerApp.init()` bootstrap application state
-11. Data loaded from Firebase or localStorage
-12. UI rendered and event listeners attached
+**SoccerApp.init():**
+- Location: `app.js` lines 182-200
+- Triggers: Asynchronously called from DOMContentLoaded
+- Responsibilities: Initialize authentication, load teams, render initial UI, set up event listeners
+
+**SoccerApp.initializeApp() (in AppStartup class):**
+- Location: `app.js` lines 5120-5153
+- Purpose: Sequence initialization after Firebase is ready
+- Flow: Check auth, create FirebaseService, restore state, hydrate UI
 
 ## Error Handling
 
-**Strategy:** Layered error handling with global interception, user-friendly messages, and environment-aware logging
+**Strategy:** Multi-layer error catching with user-friendly reporting and debug logging
 
 **Patterns:**
 
-- **Global Errors:** Caught via `window.addEventListener('error')` and `window.addEventListener('unhandledrejection')` in `error-handler.js`
-- **Network Errors:** Intercepted fetch wrapper monitors HTTP responses
-- **Validation Errors:** Input validation returns `{valid: false, error: 'message'}` tuples
-- **Async Errors:** Try-catch in `FirebaseService` methods with fallback to localStorage
-- **User-Friendly Messages:** `ErrorHandler.showUserError()` shows modals for critical errors, toasts for warnings
-- **Error Suppression:** Browser extension errors suppressed globally in `app.js` lines 5-72 to prevent spam
-- **Error Queue:** `ErrorHandler` queues errors with deduplication (max 10 stored) to prevent spam
-- **Environment-Specific:** Development shows stack traces, production suppresses sensitive details
+**Global Error Listeners (error-handler.js):**
+```javascript
+// Catch uncaught JavaScript errors
+window.addEventListener('error', (event) => {
+    this.handleError({
+        type: 'JavaScript Error',
+        message: event.message,
+        filename: event.filename,
+        line: event.lineno,
+        stack: event.error?.stack
+    });
+});
+
+// Catch unhandled promise rejections
+window.addEventListener('unhandledrejection', (event) => {
+    this.handleError({
+        type: 'Unhandled Promise Rejection',
+        message: event.reason?.message || event.reason
+    });
+});
+```
+
+**Firebase Error Handling (firebase-service.js):**
+```javascript
+async signInWithEmail(email, password) {
+    try {
+        const userCredential = await this.auth.signInWithEmailAndPassword(email, password);
+        return { success: true, user: userCredential.user };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+}
+```
+
+**Error Suppression for Extensions (app.js):**
+- Filters browser extension errors that don't affect app functionality
+- Uses pattern matching to identify extension-related messages
+- Prevents false error reports during initialization
+
+**Initialization Grace Period:**
+- ErrorHandler suppresses all errors for first 3 seconds during app startup
+- Prevents spam from slow Firebase initialization
+
+**Error Reporting:**
+- Critical errors (Network, Authentication, Data Loss) show modal popups
+- Non-critical errors show brief toast notifications
+- All errors logged locally to localStorage for debugging (max 50 entries)
+- Production mode disables debug logging but enables error reporting
 
 ## Cross-Cutting Concerns
 
 **Logging:**
-- Framework: `secureLogger` object in `logger.js` with methods: debug, info, warn, error, success
-- Disabled in production to reduce noise
-- Called via `window.secureLogger.method()`
+- Implementation: `logger.js` provides `window.secureLogger` with methods: debug, info, warn, error, success
+- Usage: `window.secureLogger.debug('message', data)` throughout codebase
+- Behavior: Debug/info logs suppressed in production; warn/error always logged
 
 **Validation:**
-- Framework: `SecurityUtils` class with `validateInput(value, type)` method
-- Validation rules defined in `inputValidationRules` object with maxLength, pattern, required
-- Applied before saving teams, players, and emails
-- Returns `{valid: boolean, sanitized?: string, error?: string}`
+- Implementation: `SecurityUtils.validateInput()` with rule objects for each input type
+- Patterns: Email, team name, player name, game note with max length and regex patterns
+- Sanitization: Trims whitespace, removes invalid characters
+- Example: `securityUtils.validateInput('Team Name', 'teamName')` returns `{ valid, sanitized, error }`
 
 **Authentication:**
-- Framework: Firebase Authentication with email/password and Google OAuth
-- State tracked in `this.isAuthenticated` in `SoccerApp`
-- Listener in `FirebaseService.initializeAuthListener()` maintains sync
-- User profile auto-created on first login via `createUserProfile()`
+- Implementation: Firebase Authentication with email/password and Google OAuth
+- Enforcement: `SoccerApp.isAuthenticated` checked at init; redirects to login if not authenticated
+- State Management: `FirebaseService.onAuthStateChanged()` listener updates app state
+- Persistence: Firebase tokens managed by SDK; user profile stored in Firestore
 
-**Security:**
-- Input sanitization via HTML entity encoding in `SecurityUtils.sanitizeInput()`
-- XSS prevention via `preventXSS()` method using textContent
-- Rate limiting per operation via `checkRateLimit()` (60 requests/minute)
-- CSRF token generation via `generateCSRFToken()` (currently not enforced in UI)
+**Rate Limiting:**
+- Implementation: `SecurityUtils.checkRateLimit()` maintains sliding window per operation
+- Threshold: 60 requests per minute per operation per user
+- Usage: Called before Firebase operations to prevent abuse
+- Returns: Boolean indicating if operation should proceed
 
-**Data Sync:**
-- Cloud-first: Firebase Firestore for authenticated users
-- Fallback: localStorage for offline/guest users
-- Dual-write pattern in `saveData()` - tries Firebase first, falls back to localStorage
-- Dual-read pattern in `loadData()` - tries Firebase first, falls back to localStorage
+**Device Detection:**
+- Implementation: `SoccerApp.detectMobileDevice()` checks user agent and touch capability
+- Usage: Routes to mobile-specific UI/interactions or desktop experience
+- Storage: `this.isMobile`, `this.isTouch`, `this.isDesktop` boolean flags
+- Mobile Features: Touch ripples, haptic feedback, swipe navigation via `MobileInteractions` class
 
-**Device Experience:**
-- Mobile detection via `detectMobileDevice()` - checks user agent, touch capability, screen size
-- CSS classes added to body: `mobile-device`, `desktop-device`, `touch-device`
-- Responsive breakpoint at 1024px (max-width for mobile)
-- Desktop-only and mobile-only UI sections controlled via CSS media queries
-- Touch interaction handling via `MobileInteractions` class for swipe, pull-to-refresh
+## Architecture Decisions
+
+**Monolithic vs. Modular:**
+- Single `app.js` file (5365 lines) contains all game logic and UI rendering
+- Organized into logical sections via comment headers but not separate modules
+- Pro: Simple deployment, no build step needed
+- Con: Difficult to navigate, maintain, and test individual features
+
+**Object-Oriented Classes:**
+- All major abstractions are ES6 classes: `SoccerApp`, `FirebaseService`, `ErrorHandler`, `SecurityUtils`, `MobileInteractions`
+- Global instances created: `window.app`, `window.appConfig`, `window.secureLogger`, `window.errorHandler`, `window.firebaseService`
+- Pro: Clear separation of concerns, reusable logic
+- Con: Heavy reliance on global state
+
+**Firebase Compat SDK:**
+- Uses `firebase-compat` (Firebase SDK v9 compatibility layer)
+- Chosen for simplicity: Can use `firebase.initializeApp()` and access via global objects
+- Alternative would be modular SDK requiring more setup
+
+**Client-Side Rendering:**
+- No server-side rendering or frameworks
+- DOM manipulation via native JavaScript: `document.getElementById()`, `innerHTML`, `appendChild()`
+- Pro: No dependency on build tools
+- Con: Manual DOM updates error-prone, no reactivity
+
+**Progressive Web App (PWA):**
+- Service worker caches static assets for offline use
+- Uses `Cache-First` strategy for static content, `Network-First` for Firebase
+- Manifest.json provides app metadata for install prompts
+- Allows installation as native app on mobile
 
 ---
 
-*Architecture analysis: 2026-02-13*
+*Architecture analysis: 2026-02-28*
